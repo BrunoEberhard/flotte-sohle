@@ -61,8 +61,8 @@ public class FlotteSohle extends WebApplication {
 	}
 	
 	@Override
-	public AuthenticatonMode getAuthenticatonMode() {
-		return AuthenticatonMode.REQUIRED;
+	public AuthenticationMode getAuthenticatonMode() {
+		return AuthenticationMode.REQUIRED;
 	}
 	
 	@Override
