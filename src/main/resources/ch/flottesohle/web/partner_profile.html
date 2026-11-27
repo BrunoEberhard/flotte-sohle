@@ -1,0 +1,67 @@
+<html th:replace="container.html :: container(~{}, ~{::body})">
+<body>
+
+<h1>Mein Profil</h1>
+
+<p class="formError" th:if="${error}" th:text="${error}">Fehler</p>
+<p class="formOk" th:if="${message}" th:text="${message}">Gespeichert</p>
+
+<form method="post" action="/partner/profile">
+	<input type="hidden" name="action" value="save" />
+	<p>Angemeldet als <span th:text="${partner.email}">adresse</span>. Die Adresse lässt sich nicht ändern.</p>
+
+	<div class="formRow"><label>Name oder Pseudonym<input type="text" name="name" maxlength="50" required th:value="${partner.name}" /></label></div>
+	<div class="formRow"><label>Telefon (optional, nicht öffentlich)<input type="tel" name="phone" maxlength="32" th:value="${partner.phone}" /></label></div>
+	<div class="formRow"><label>Jahrgang<input type="number" name="birthYear" min="1900" th:max="${currentYear - 10}" required th:value="${partner.birthYear}" /></label></div>
+
+	<div class="formRow"><label>Geschlecht
+		<select name="gender" required>
+			<option th:each="g : ${genders}" th:value="${g.value}" th:text="${g.label}" th:selected="${g.selected}">Mann</option>
+		</select>
+	</label></div>
+
+	<div class="formRow"><label>Niveau
+		<select name="level" required>
+			<option th:each="l : ${levels}" th:value="${l.value}" th:text="${l.label}" th:selected="${l.selected}">Mittel</option>
+		</select>
+	</label></div>
+
+	<div class="formRow">
+		<label><input type="checkbox" name="leader" th:checked="${partner.leader == true}" /> führe</label>
+		<label><input type="checkbox" name="follower" th:checked="${partner.follower == true}" /> folge</label>
+	</div>
+
+	<fieldset>
+		<legend>Interessen</legend>
+		<label class="formCheck" th:each="i : ${interests}"><input type="checkbox" name="interest" th:value="${i.value}" th:checked="${i.selected}" /> <span th:text="${i.label}">Kurse</span></label>
+	</fieldset>
+
+	<fieldset>
+		<legend>Anlässe</legend>
+		<p>Für welche Anlässe suchen Sie jemanden, oder wo sind Sie dabei?</p>
+		<div class="formRow" th:each="e : ${events}">
+			<span th:text="${e.label}">Anlass</span>
+			<select th:name="${'event_' + e.id}">
+				<option value="">–</option>
+				<option value="searchPartner" th:selected="${e.selected == 'searchPartner'}">suche Partner</option>
+				<option value="beThere" th:selected="${e.selected == 'beThere'}">bin dabei</option>
+			</select>
+		</div>
+		<p th:if="${#lists.isEmpty(events)}">Keine kommenden Anlässe vorhanden.</p>
+	</fieldset>
+
+	<p><button type="submit">Speichern</button></p>
+</form>
+
+<form method="post" action="/partner/profile" class="inlineForm">
+	<input type="hidden" name="action" value="logout" />
+	<button type="submit">Abmelden</button>
+</form>
+
+<form method="post" action="/partner/profile" class="inlineForm" onsubmit="return confirm('Profil wirklich löschen?');">
+	<input type="hidden" name="action" value="delete" />
+	<button type="submit">Profil löschen</button>
+</form>
+
+</body>
+</html>

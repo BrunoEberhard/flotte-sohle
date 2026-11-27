@@ -70,6 +70,9 @@ public class FlotteSohleThymeHandler extends ThymeHttpHandler {
 		} else if (StringUtils.equals(path, "/location_map.html")) {
 			request.put("locations", locationMapDataProvider.getLocationMapData());
 			request.sendResponse(path);
+		} else if (StringUtils.equals(path, "/partner.html") || path.startsWith("/partner/")) {
+			PartnerPages.handle(request);
+
 		} else if (StringUtils.equals(path, "/infos.html")) {
 			request.sendResponse(path);
 		}

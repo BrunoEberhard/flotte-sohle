@@ -520,3 +520,71 @@ label {
 	font-size: small;
 	z-index: 1000;
 }
+/* tanzpartner */
+
+.partnerList {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.8em;
+}
+
+.partnerCard {
+	border: 1px solid rgb(160,160,160);
+	border-radius: 0.3em;
+	padding: 0.6em 0.8em;
+	width: 16em;
+	max-width: 100%;
+	box-sizing: border-box;
+}
+
+.partnerName {
+	font-weight: bold;
+	font-size: 1.1em;
+}
+
+.partnerData, .partnerInterests {
+	color: #444;
+	margin-top: 0.3em;
+}
+
+.partnerEvents {
+	padding-left: 1.2em;
+	margin: 0.3em 0 0 0;
+}
+
+.formRow {
+	margin: 0.6em 0;
+}
+
+.formRow label {
+	display: block;
+}
+
+.formRow input, .formRow select {
+	display: block;
+	margin-top: 0.2em;
+	font-size: 1em;
+	max-width: 100%;
+}
+
+.formCheck {
+	display: block;
+	margin: 0.2em 0;
+}
+
+.formError {
+	color: #b00000;
+}
+
+.formOk {
+	color: #006400;
+}
+
+.inlineForm {
+	display: inline-block;
+	margin-right: 1em;
+}
+
+.current {
+	font-weight: bold;
+}

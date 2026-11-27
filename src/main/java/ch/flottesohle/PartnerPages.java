@@ -1,0 +1,445 @@
+package ch.flottesohle;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+
+import org.minimalj.application.Configuration;
+import org.minimalj.backend.Backend;
+import org.minimalj.frontend.impl.web.Cookies.CookieAttributes;
+import org.minimalj.repository.query.By;
+import org.minimalj.thymeleaf.ThymeRequest;
+import org.minimalj.util.StringUtils;
+
+import ch.flottesohle.backend.FlotteSohleRepository;
+import ch.flottesohle.backend.partner.PartnerAuth;
+import ch.flottesohle.backend.partner.PartnerConfirmTransaction;
+import ch.flottesohle.backend.partner.PartnerDeleteTransaction;
+import ch.flottesohle.backend.partner.PartnerRegisterTransaction;
+import ch.flottesohle.backend.partner.PartnerUpdateTransaction;
+import ch.flottesohle.model.DanceEvent;
+import ch.flottesohle.model.partner.DancePartner;
+import ch.flottesohle.model.partner.DancePartner.DancePartnerEvent;
+import ch.flottesohle.model.partner.DancePartner.DancePartnerEvent.DancePartnerEventType;
+import ch.flottesohle.model.partner.DancePartner.DancePartnerGender;
+import ch.flottesohle.model.partner.DancePartner.DancePartnerInterest;
+import ch.flottesohle.model.partner.DancePartner.DancePartnerLevel;
+
+/**
+ * HTML-Seiten der Tanzpartner-Suche (öffentliche Site, nicht Minimal-J). Routen unter /partner.html und /partner/…
+ * Formulare werden per POST abgeschickt, das Feld <code>action</code> entscheidet, was passiert. Nach einem POST wird
+ * die Antwort direkt gerendert (ThymeRequest kann nicht umleiten).
+ */
+public class PartnerPages {
+
+	private static final DateTimeFormatter dateFormat = DateTimeFormatter.ofPattern("d.M.yyyy");
+	private static final String EVENT_PARAMETER_PREFIX = "event_";
+
+	private PartnerPages() {
+	}
+
+	public static void handle(ThymeRequest request) {
+		String path = request.getPath();
+		String action = request.getParameter("action");
+		if (path.equals("/partner.html")) {
+			list(request);
+		} else if (path.equals("/partner/register")) {
+			register(request, action);
+		} else if (path.equals("/partner/confirm")) {
+			confirm(request);
+		} else if (path.equals("/partner/login")) {
+			login(request, action);
+		} else if (path.equals("/partner/profile")) {
+			profile(request, action);
+		} else {
+			message(request, 404, "Seite nicht gefunden.");
+		}
+	}
+
+	// Liste
+
+	private static void list(ThymeRequest request) {
+		String role = request.getParameter("role");
+		LocalDateTime validSince = LocalDateTime.now().minusMonths(12);
+		List<PartnerView> views = new ArrayList<>();
+		for (DancePartner partner : Backend.find(DancePartner.class, By.ALL.order(DancePartner.$.name))) {
+			// nur bestätigt und in den letzten 12 Monaten bestätigt (sonst ist die Adresse vermutlich nicht mehr aktiv)
+			if (partner.lastVerified == null || partner.lastVerified.isBefore(validSince)) {
+				continue;
+			}
+			if ("leader".equals(role) && !Boolean.TRUE.equals(partner.leader)) {
+				continue;
+			}
+			if ("follower".equals(role) && !Boolean.TRUE.equals(partner.follower)) {
+				continue;
+			}
+			views.add(PartnerView.of(partner));
+		}
+		request.put("partners", views);
+		request.put("role", role == null ? "" : role);
+		request.put("loggedIn", currentPartnerId(request) != null);
+		request.sendResponse("partner.html");
+	}
+
+	// Anmeldung
+
+	private static void register(ThymeRequest request, String action) {
+		DancePartner partner = new DancePartner();
+		if ("register".equals(action)) {
+			partner = readForm(request);
+			String error = Backend.execute(new PartnerRegisterTransaction(partner, baseUrl()));
+			if (error == null) {
+				message(request, 200, "Wir haben Ihnen eine Bestätigungsmail geschickt. Bitte klicken Sie den Link darin an, damit Sie in der Liste erscheinen.");
+				return;
+			}
+			request.put("error", error);
+		}
+		showRegisterForm(request, partner);
+	}
+
+	private static void showRegisterForm(ThymeRequest request, DancePartner partner) {
+		request.put("partner", partner);
+		request.put("genders", genderOptions(partner.gender));
+		request.put("levels", levelOptions(partner.level));
+		request.put("interests", interestOptions(partner.interests));
+		request.put("currentYear", LocalDate.now().getYear());
+		request.sendResponse("partner_register.html");
+	}
+
+	private static void confirm(ThymeRequest request) {
+		boolean confirmed = Backend.execute(new PartnerConfirmTransaction(request.getParameter("token")));
+		message(request, 200, confirmed ? "Ihre E-Mail-Adresse ist bestätigt. Sie können sich jetzt einloggen."
+				: "Der Bestätigungslink ist ungültig oder abgelaufen.");
+	}
+
+	// Login
+
+	private static void login(ThymeRequest request, String action) {
+		if ("email".equals(action)) {
+			String email = trim(request.getParameter("email"));
+			PartnerAuth.instance.requestLogin(email);
+			showLoginCodeStep(request, email, "Falls die Adresse für die Tanzpartner-Suche bestätigt ist, haben wir Ihnen einen Code geschickt.", null);
+		} else if ("code".equals(action)) {
+			String email = trim(request.getParameter("email"));
+			Object partnerId = PartnerAuth.instance.verifyLoginCode(email, request.getParameter("code"));
+			if (partnerId == null) {
+				showLoginCodeStep(request, email, null, "Der Code ist ungültig oder abgelaufen.");
+				return;
+			}
+			String token = PartnerAuth.instance.createSession(partnerId);
+			setSessionCookie(request, token);
+			// Cookie ist in dieser Anfrage noch nicht lesbar, daher die id direkt übergeben
+			showProfile(request, partnerId, null, null);
+		} else {
+			request.put("codeStep", false);
+			request.put("email", "");
+			request.sendResponse("partner_login.html");
+		}
+	}
+
+	private static void showLoginCodeStep(ThymeRequest request, String email, String message, String error) {
+		request.put("codeStep", true);
+		request.put("email", email);
+		request.put("message", message);
+		request.put("error", error);
+		request.sendResponse("partner_login.html");
+	}
+
+	// Profil
+
+	private static void profile(ThymeRequest request, String action) {
+		Object partnerId = currentPartnerId(request);
+		if (partnerId == null) {
+			message(request, 200, "Bitte melden Sie sich zuerst an.");
+			return;
+		}
+		if ("logout".equals(action)) {
+			PartnerAuth.instance.logout(request.getCookies().get(PartnerAuth.SESSION_COOKIE));
+			clearSessionCookie(request);
+			message(request, 200, "Sie sind abgemeldet.");
+			return;
+		}
+		if ("delete".equals(action)) {
+			Backend.execute(new PartnerDeleteTransaction(partnerId));
+			clearSessionCookie(request);
+			message(request, 200, "Ihr Profil wurde gelöscht.");
+			return;
+		}
+
+		String message = null;
+		String error = null;
+		if ("save".equals(action)) {
+			error = Backend.execute(new PartnerUpdateTransaction(partnerId, readForm(request), readEventChoices(request)));
+			if (error == null) {
+				message = "Ihre Angaben wurden gespeichert.";
+			}
+		}
+		showProfile(request, partnerId, message, error);
+	}
+
+	private static void showProfile(ThymeRequest request, Object partnerId, String message, String error) {
+		DancePartner partner = Backend.read(DancePartner.class, partnerId);
+		if (partner == null) {
+			message(request, 200, "Profil nicht gefunden.");
+			return;
+		}
+		request.put("partner", partner);
+		request.put("genders", genderOptions(partner.gender));
+		request.put("levels", levelOptions(partner.level));
+		request.put("interests", interestOptions(partner.interests));
+		request.put("currentYear", LocalDate.now().getYear());
+		request.put("events", eventChoices(partner));
+		request.put("message", message);
+		request.put("error", error);
+		request.sendResponse("partner_profile.html");
+	}
+
+	// Hilfsmethoden
+
+	private static void message(ThymeRequest request, int statusCode, String text) {
+		request.put("message", text);
+		request.sendResponse(statusCode, "partner_message.html");
+	}
+
+	private static Object currentPartnerId(ThymeRequest request) {
+		return PartnerAuth.instance.getSessionPartnerId(request.getCookies().get(PartnerAuth.SESSION_COOKIE));
+	}
+
+	private static void setSessionCookie(ThymeRequest request, String token) {
+		CookieAttributes attributes = sessionCookieAttributes();
+		request.getCookies().set(PartnerAuth.SESSION_COOKIE, token, attributes);
+	}
+
+	private static void clearSessionCookie(ThymeRequest request) {
+		request.getCookies().set(PartnerAuth.SESSION_COOKIE, "", sessionCookieAttributes());
+	}
+
+	private static CookieAttributes sessionCookieAttributes() {
+		CookieAttributes attributes = CookieAttributes.empty();
+		attributes.httpOnly = true;
+		attributes.secure = baseUrl().startsWith("https");
+		attributes.sameSite = "strict";
+		attributes.path = "/";
+		return attributes;
+	}
+
+	private static String baseUrl() {
+		String url = Configuration.get("partner.baseUrl", "http://localhost:8080");
+		return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+	}
+
+	private static String trim(String value) {
+		return value == null ? "" : value.trim();
+	}
+
+	/**
+	 * Liest die Formulardaten. Validierung erfolgt in den Transactions.
+	 */
+	private static DancePartner readForm(ThymeRequest request) {
+		DancePartner partner = new DancePartner();
+		partner.name = trim(request.getParameter("name"));
+		partner.email = trim(request.getParameter("email"));
+		partner.phone = StringUtils.isEmpty(request.getParameter("phone")) ? null : request.getParameter("phone").trim();
+		partner.gender = enumValue(DancePartnerGender.class, request.getParameter("gender"));
+		partner.level = enumValue(DancePartnerLevel.class, request.getParameter("level"));
+		partner.leader = request.getParameter("leader") != null;
+		partner.follower = request.getParameter("follower") != null;
+		partner.birthYear = integerValue(request.getParameter("birthYear"));
+		partner.interests.addAll(enumValues(DancePartnerInterest.class, request.getParameters().get("interest")));
+		return partner;
+	}
+
+	private static List<DancePartnerEvent> readEventChoices(ThymeRequest request) {
+		List<DancePartnerEvent> events = new ArrayList<>();
+		for (Map.Entry<String, ? extends Collection<String>> parameter : request.getParameters().entrySet()) {
+			if (!parameter.getKey().startsWith(EVENT_PARAMETER_PREFIX)) {
+				continue;
+			}
+			DancePartnerEventType type = enumValue(DancePartnerEventType.class, parameter.getValue().iterator().next());
+			if (type != null) {
+				DanceEvent danceEvent = new DanceEvent();
+				danceEvent.id = parameter.getKey().substring(EVENT_PARAMETER_PREFIX.length());
+				DancePartnerEvent event = new DancePartnerEvent();
+				event.danceEvent = danceEvent;
+				event.type = type;
+				events.add(event);
+			}
+		}
+		return events;
+	}
+
+	private static List<EventChoice> eventChoices(DancePartner partner) {
+		List<EventChoice> choices = new ArrayList<>();
+		for (DanceEvent event : Backend.find(DanceEvent.class, FlotteSohleRepository.EventsQuery.instance)) {
+			EventChoice choice = new EventChoice();
+			choice.id = String.valueOf(event.id);
+			choice.label = eventLabel(event);
+			choice.selected = "";
+			for (DancePartnerEvent partnerEvent : partner.events) {
+				if (partnerEvent.danceEvent != null && choice.id.equals(String.valueOf(partnerEvent.danceEvent.id))) {
+					choice.selected = partnerEvent.type.name();
+				}
+			}
+			choices.add(choice);
+		}
+		return choices;
+	}
+
+	private static String eventLabel(DanceEvent event) {
+		String location = event.location != null ? event.location.name : "";
+		return event.getDayOfWeek() + ", " + dateFormat.format(event.date) + " " + event.from + " " + location;
+	}
+
+	private static <E extends Enum<E>> E enumValue(Class<E> type, String value) {
+		if (StringUtils.isEmpty(value)) {
+			return null;
+		}
+		try {
+			return Enum.valueOf(type, value);
+		} catch (IllegalArgumentException x) {
+			return null;
+		}
+	}
+
+	private static <E extends Enum<E>> List<E> enumValues(Class<E> type, Collection<String> values) {
+		List<E> result = new ArrayList<>();
+		if (values != null) {
+			for (String value : values) {
+				E enumValue = enumValue(type, value);
+				if (enumValue != null) {
+					result.add(enumValue);
+				}
+			}
+		}
+		return result;
+	}
+
+	private static Integer integerValue(String value) {
+		try {
+			return Integer.valueOf(value.trim());
+		} catch (RuntimeException x) {
+			return null;
+		}
+	}
+
+	// Auswahllisten
+
+	public static class Option {
+		public String value, label;
+		public boolean selected;
+
+		Option(String value, String label, boolean selected) {
+			this.value = value;
+			this.label = label;
+			this.selected = selected;
+		}
+	}
+
+	private static List<Option> genderOptions(DancePartnerGender selected) {
+		List<Option> options = new ArrayList<>();
+		for (DancePartnerGender gender : DancePartnerGender.values()) {
+			options.add(new Option(gender.name(), gender == DancePartnerGender.male ? "Mann" : "Frau", gender == selected));
+		}
+		return options;
+	}
+
+	private static List<Option> levelOptions(DancePartnerLevel selected) {
+		List<Option> options = new ArrayList<>();
+		for (DancePartnerLevel level : DancePartnerLevel.values()) {
+			options.add(new Option(level.name(), levelLabel(level), level == selected));
+		}
+		return options;
+	}
+
+	private static String levelLabel(DancePartnerLevel level) {
+		switch (level) {
+		case anfänger:
+			return "Anfänger";
+		case mittel:
+			return "Mittel";
+		case gut:
+			return "Gut";
+		case sehr_gut:
+			return "Sehr gut";
+		default:
+			return level.name();
+		}
+	}
+
+	private static List<Option> interestOptions(Collection<DancePartnerInterest> selected) {
+		List<Option> options = new ArrayList<>();
+		for (DancePartnerInterest interest : DancePartnerInterest.values()) {
+			options.add(new Option(interest.name(), interestLabel(interest), selected != null && selected.contains(interest)));
+		}
+		return options;
+	}
+
+	private static String interestLabel(DancePartnerInterest interest) {
+		switch (interest) {
+		case einzelneAnlässe:
+			return "Einzelne Anlässe";
+		case regelmässigAnlässe:
+			return "Regelmässige Anlässe";
+		case Kurse:
+			return "Kurse";
+		case Bälle:
+			return "Bälle";
+		case Turniertanz:
+			return "Turniertanz";
+		default:
+			return interest.name();
+		}
+	}
+
+	// Anzeige
+
+	/**
+	 * Öffentliche Sicht auf einen Tanzpartner. Enthält bewusst keine Kontaktdaten.
+	 */
+	public static class PartnerView {
+		public String name, gender, birthYear, level, roles, interests;
+		public List<String> events = new ArrayList<>();
+
+		static PartnerView of(DancePartner partner) {
+			PartnerView view = new PartnerView();
+			view.name = partner.name;
+			view.gender = partner.gender == DancePartnerGender.male ? "Mann" : "Frau";
+			view.birthYear = partner.birthYear == null ? "" : partner.birthYear.toString();
+			view.level = partner.level == null ? "" : levelLabel(partner.level);
+			view.roles = roles(partner);
+			StringBuilder interestText = new StringBuilder();
+			for (DancePartnerInterest interest : partner.interests) {
+				if (interestText.length() > 0) {
+					interestText.append(", ");
+				}
+				interestText.append(interestLabel(interest));
+			}
+			view.interests = interestText.toString();
+			for (DancePartnerEvent event : partner.events) {
+				if (event.danceEvent != null) {
+					String type = event.type == DancePartnerEventType.searchPartner ? "sucht Partner" : "ist dabei";
+					view.events.add(eventLabel(event.danceEvent) + " (" + type + ")");
+				}
+			}
+			return view;
+		}
+
+		private static String roles(DancePartner partner) {
+			if (Boolean.TRUE.equals(partner.leader) && Boolean.TRUE.equals(partner.follower)) {
+				return "führt und folgt";
+			} else if (Boolean.TRUE.equals(partner.leader)) {
+				return "führt";
+			} else {
+				return "folgt";
+			}
+		}
+	}
+
+	public static class EventChoice {
+		public String id, label, selected;
+	}
+}

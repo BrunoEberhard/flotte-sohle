@@ -1,0 +1,41 @@
+<html th:replace="container.html :: container(~{}, ~{::body})">
+<body>
+
+<h1>Tanzpartner</h1>
+
+<p>Hier suchen Tänzerinnen und Tänzer einen Partner für Anlässe. Kontaktdaten sehen nur angemeldete Tänzer.
+Angezeigt werden nur Profile, deren E-Mail-Adresse in den letzten 12 Monaten bestätigt wurde.</p>
+
+<p>
+	<a class="action" href="/partner/register">Anmelden</a> &middot;
+	<a class="action" href="/partner/login">Einloggen</a> &middot;
+	<a class="action" href="/partner/profile">Mein Profil</a>
+</p>
+
+<p>
+	Anzeigen:
+	<a class="action" th:classappend="${role == ''} ? 'current'" href="/partner.html">alle</a> &middot;
+	<a class="action" th:classappend="${role == 'leader'} ? 'current'" href="/partner.html?role=leader">führende</a> &middot;
+	<a class="action" th:classappend="${role == 'follower'} ? 'current'" href="/partner.html?role=follower">folgende</a>
+</p>
+
+<p th:if="${#lists.isEmpty(partners)}">Momentan sind keine Profile veröffentlicht.</p>
+
+<div class="partnerList">
+	<div class="partnerCard" th:each="partner : ${partners}">
+		<div class="partnerName" th:text="${partner.name}">Name</div>
+		<div class="partnerData">
+			<span th:text="${partner.gender}">Frau</span>,
+			Jahrgang <span th:text="${partner.birthYear}">1980</span>,
+			<span th:text="${partner.level}">Mittel</span>,
+			<span th:text="${partner.roles}">führt und folgt</span>
+		</div>
+		<div class="partnerInterests" th:if="${partner.interests != ''}" th:text="${partner.interests}">Kurse</div>
+		<ul class="partnerEvents" th:if="${!#lists.isEmpty(partner.events)}">
+			<li th:each="event : ${partner.events}" th:text="${event}">Anlass</li>
+		</ul>
+	</div>
+</div>
+
+</body>
+</html>

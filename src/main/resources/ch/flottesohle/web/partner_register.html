@@ -1,0 +1,47 @@
+<html th:replace="container.html :: container(~{}, ~{::body})">
+<body>
+
+<h1>Tanzpartner anmelden</h1>
+
+<p>Nach der Anmeldung erhalten Sie eine E-Mail mit einem Bestätigungslink. Erst danach erscheinen Sie in der Liste.
+Ihre Kontaktdaten werden in der Liste nie angezeigt.</p>
+
+<p class="formError" th:if="${error}" th:text="${error}">Fehler</p>
+
+<form method="post" action="/partner/register">
+	<input type="hidden" name="action" value="register" />
+
+	<div class="formRow"><label>Name oder Pseudonym<input type="text" name="name" maxlength="50" required th:value="${partner.name}" /></label></div>
+	<div class="formRow"><label>E-Mail (genau eine Adresse)<input type="email" name="email" maxlength="255" required th:value="${partner.email}" /></label></div>
+	<div class="formRow"><label>Telefon (optional, nicht öffentlich)<input type="tel" name="phone" maxlength="32" th:value="${partner.phone}" /></label></div>
+	<div class="formRow"><label>Jahrgang<input type="number" name="birthYear" min="1900" th:max="${currentYear - 10}" required th:value="${partner.birthYear}" /></label></div>
+
+	<div class="formRow"><label>Geschlecht
+		<select name="gender" required>
+			<option value="">–</option>
+			<option th:each="g : ${genders}" th:value="${g.value}" th:text="${g.label}" th:selected="${g.selected}">Mann</option>
+		</select>
+	</label></div>
+
+	<div class="formRow"><label>Niveau
+		<select name="level" required>
+			<option value="">–</option>
+			<option th:each="l : ${levels}" th:value="${l.value}" th:text="${l.label}" th:selected="${l.selected}">Mittel</option>
+		</select>
+	</label></div>
+
+	<div class="formRow">
+		<label><input type="checkbox" name="leader" th:checked="${partner.leader == true}" /> führe</label>
+		<label><input type="checkbox" name="follower" th:checked="${partner.follower == true}" /> folge</label>
+	</div>
+
+	<fieldset>
+		<legend>Interessen</legend>
+		<label class="formCheck" th:each="i : ${interests}"><input type="checkbox" name="interest" th:value="${i.value}" th:checked="${i.selected}" /> <span th:text="${i.label}">Kurse</span></label>
+	</fieldset>
+
+	<p><button type="submit">Anmelden</button></p>
+</form>
+
+</body>
+</html>
