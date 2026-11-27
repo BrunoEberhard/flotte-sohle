@@ -175,7 +175,7 @@
 									<serverId>flottesohle-ftp</serverId>
 									<url>sftp://185.193.66.6</url>
 									<commands>
-										<command>rm -f /home/flottesohle/lib/*.jar</command>
+										<command>rm -f /home/flottesohle/app/lib/*.jar</command>
 									</commands>
 								</configuration>
 							</execution>
@@ -190,7 +190,7 @@
 									<url>sftp://185.193.66.6</url>
 									<fromDir>${project.build.directory}/aws/lib</fromDir>
 									<includes>**/*.jar</includes>
-									<toDir>/home/flottesohle/lib</toDir>
+									<toDir>/home/flottesohle/app/lib</toDir>
 									<optimize>true</optimize>
 								</configuration>
 							</execution>
