@@ -1,0 +1,5 @@
+#!/bin/sh
+# Aktivieren mit:  git config core.hooksPath .githooks
+# Prüft die Versionsregeln (keine Ranges, ext/* passt zur eigenen Version), siehe CLAUDE.md (Abschnitt Versionen)
+root=$(git rev-parse --show-toplevel)
+exec "$root/check-versions.sh"

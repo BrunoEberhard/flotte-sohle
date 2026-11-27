@@ -1,0 +1,6 @@
+#!/bin/sh
+# Aktivieren mit:  git config core.hooksPath .githooks
+# Wie pre-commit, zusätzlich: wird eine SNAPSHOT aus einem Nachbar-Repository verwendet (PUSH_SIBLINGS in
+# check-versions.sh), muss dieses committet und gepusht sein. Siehe CLAUDE.md (Abschnitt Versionen)
+root=$(git rev-parse --show-toplevel)
+exec "$root/check-versions.sh" --pre-push
