@@ -10,9 +10,9 @@ import ch.flottesohle.model.partner.DancePartner;
 /**
  * Aktiviert einen Tanzpartner nach Klick auf den Bestätigungslink.
  *
- * @return true wenn der Token gültig war und der Tanzpartner bestätigt wurde
+ * @return id des bestätigten Tanzpartners, null wenn der Token ungültig oder abgelaufen ist
  */
-public class PartnerConfirmTransaction implements Transaction<Boolean> {
+public class PartnerConfirmTransaction implements Transaction<Object> {
 	private static final long serialVersionUID = 1L;
 
 	private final String token;
@@ -22,17 +22,17 @@ public class PartnerConfirmTransaction implements Transaction<Boolean> {
 	}
 
 	@Override
-	public Boolean execute() {
+	public Object execute() {
 		Object partnerId = PartnerAuth.instance.consumeConfirmation(token);
 		if (partnerId == null) {
-			return false;
+			return null;
 		}
 		DancePartner partner = Backend.read(DancePartner.class, partnerId);
 		if (partner == null) {
-			return false;
+			return null;
 		}
 		partner.lastVerified = LocalDateTime.now();
 		Backend.update(partner);
-		return true;
+		return partnerId;
 	}
 }

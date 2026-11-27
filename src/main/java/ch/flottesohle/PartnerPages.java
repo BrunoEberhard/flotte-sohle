@@ -103,9 +103,16 @@ public class PartnerPages {
 	}
 
 	private static void confirm(ThymeRequest request) {
-		boolean confirmed = Backend.execute(new PartnerConfirmTransaction(request.getParameter("token")));
-		message(request, 200, confirmed ? "Ihre E-Mail-Adresse ist bestätigt. Sie können sich jetzt einloggen."
-				: "Der Bestätigungslink ist ungültig oder abgelaufen.");
+		Object partnerId = Backend.execute(new PartnerConfirmTransaction(request.getParameter("token")));
+		if (partnerId == null) {
+			message(request, 200, "Der Bestätigungslink ist ungültig oder abgelaufen.");
+			return;
+		}
+		// Nach der Bestätigung direkt anmelden, ohne zweiten Login
+		String token = PartnerAuth.instance.createSession(partnerId);
+		setSessionCookie(request, token);
+		// Cookie ist in dieser Anfrage noch nicht lesbar, daher die id direkt übergeben
+		showProfile(request, partnerId, "Ihre E-Mail-Adresse ist bestätigt. Sie sind jetzt angemeldet.", null);
 	}
 
 	// Login
