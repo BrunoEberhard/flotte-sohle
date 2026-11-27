@@ -8,8 +8,8 @@ Angezeigt werden nur Profile, deren E-Mail-Adresse in den letzten 12 Monaten bes
 
 <p>
 	<a class="action" href="/partner/register">Anmelden</a> &middot;
-	<a class="action" href="/partner/login">Einloggen</a> &middot;
-	<a class="action" href="/partner/profile">Mein Profil</a>
+	<a class="action" href="/partner/login">Einloggen</a>
+	<span th:if="${loggedIn}"> &middot; <a class="action" href="/partner/profile">Mein Profil</a></span>
 </p>
 
 <p th:if="${#lists.isEmpty(partners)}">Momentan sind keine Profile veröffentlicht.</p>
