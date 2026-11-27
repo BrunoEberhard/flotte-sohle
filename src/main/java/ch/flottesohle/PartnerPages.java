@@ -63,7 +63,6 @@ public class PartnerPages {
 	// Liste
 
 	private static void list(ThymeRequest request) {
-		String role = request.getParameter("role");
 		LocalDateTime validSince = LocalDateTime.now().minusMonths(12);
 		List<PartnerView> views = new ArrayList<>();
 		for (DancePartner partner : Backend.find(DancePartner.class, By.ALL.order(DancePartner.$.name))) {
@@ -71,16 +70,9 @@ public class PartnerPages {
 			if (partner.lastVerified == null || partner.lastVerified.isBefore(validSince)) {
 				continue;
 			}
-			if ("leader".equals(role) && !Boolean.TRUE.equals(partner.leader)) {
-				continue;
-			}
-			if ("follower".equals(role) && !Boolean.TRUE.equals(partner.follower)) {
-				continue;
-			}
 			views.add(PartnerView.of(partner));
 		}
 		request.put("partners", views);
-		request.put("role", role == null ? "" : role);
 		request.put("loggedIn", currentPartnerId(request) != null);
 		request.sendResponse("partner.html");
 	}

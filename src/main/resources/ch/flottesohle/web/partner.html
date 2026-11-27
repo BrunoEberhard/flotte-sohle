@@ -12,13 +12,6 @@ Angezeigt werden nur Profile, deren E-Mail-Adresse in den letzten 12 Monaten bes
 	<a class="action" href="/partner/profile">Mein Profil</a>
 </p>
 
-<p>
-	Anzeigen:
-	<a class="action" th:classappend="${role == ''} ? 'current'" href="/partner.html">alle</a> &middot;
-	<a class="action" th:classappend="${role == 'leader'} ? 'current'" href="/partner.html?role=leader">führende</a> &middot;
-	<a class="action" th:classappend="${role == 'follower'} ? 'current'" href="/partner.html?role=follower">folgende</a>
-</p>
-
 <p th:if="${#lists.isEmpty(partners)}">Momentan sind keine Profile veröffentlicht.</p>
 
 <div class="partnerList">
