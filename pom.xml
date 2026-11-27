@@ -39,7 +39,7 @@
 						<program>
 							<mainClass>org.minimalj.frontend.impl.web.WebServer</mainClass>
 							<commandLineArguments>
-								<commandLineArgument>ch.openech.flottesohle.DancerApplication</commandLineArgument>
+								<commandLineArgument>ch.flottesohle.FlotteSohle</commandLineArgument>
 							</commandLineArguments>
 							<name>Dancer</name>
 						</program>
@@ -131,4 +131,73 @@
 		</dependency>
 
 	</dependencies>
+
+	<profiles>
+		<!--
+			Deploy: überträgt die assemblierte Anwendung (target/aws/lib) per SFTP auf den Server.
+
+			Voraussetzung: einmalig in ~/.m2/settings.xml den Zugang eintragen:
+			  <server>
+			    <id>flottesohle-ftp</id>
+			    <username>SFTP_BENUTZER</username>
+			    <password>SFTP_PASSWORT</password>
+			  </server>
+
+			Aufruf:  mvn install -Pdeploy -DskipTests
+
+			Server:          185.193.66.6 (Port 22, SFTP)
+			Zielverzeichnis: /home/flottesohle/lib
+			Achtung: vor dem Upload werden alle *.jar im Zielverzeichnis gelöscht.
+		-->
+		<profile>
+			<id>deploy</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.codehaus.mojo</groupId>
+						<artifactId>wagon-maven-plugin</artifactId>
+						<version>2.0.2</version>
+						<dependencies>
+							<dependency>
+								<groupId>org.apache.maven.wagon</groupId>
+								<artifactId>wagon-ssh</artifactId>
+								<version>3.5.3</version>
+							</dependency>
+						</dependencies>
+						<executions>
+							<execution>
+								<id>clean-remote-lib</id>
+								<phase>install</phase>
+								<goals>
+									<goal>sshexec</goal>
+								</goals>
+								<configuration>
+									<serverId>flottesohle-ftp</serverId>
+									<url>sftp://185.193.66.6</url>
+									<commands>
+										<command>rm -f /home/flottesohle/lib/*.jar</command>
+									</commands>
+								</configuration>
+							</execution>
+							<execution>
+								<id>upload-libs</id>
+								<phase>install</phase>
+								<goals>
+									<goal>upload</goal>
+								</goals>
+								<configuration>
+									<serverId>flottesohle-ftp</serverId>
+									<url>sftp://185.193.66.6</url>
+									<fromDir>${project.build.directory}/aws/lib</fromDir>
+									<includes>**/*.jar</includes>
+									<toDir>/home/flottesohle/lib</toDir>
+									<optimize>true</optimize>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 </project>
