@@ -35,10 +35,10 @@ Ihre Kontaktdaten werden in der Liste nie angezeigt.</p>
 		<label><input type="checkbox" name="follower" th:checked="${partner.follower == true}" /> folge</label>
 	</div>
 
-	<fieldset>
-		<legend>Interessen</legend>
+	<div class="formRow">
+		<span class="formCaption">Interessen</span>
 		<label class="formCheck" th:each="i : ${interests}"><input type="checkbox" name="interest" th:value="${i.value}" th:checked="${i.selected}" /> <span th:text="${i.label}">Kurse</span></label>
-	</fieldset>
+	</div>
 
 	<p><button type="submit">Anmelden</button></p>
 </form>

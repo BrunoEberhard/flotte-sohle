@@ -560,11 +560,15 @@ label {
 	display: block;
 }
 
-.formRow input, .formRow select {
+.formRow input:not([type="checkbox"]), .formRow select {
 	display: block;
 	margin-top: 0.2em;
 	font-size: 1em;
 	max-width: 100%;
+}
+
+.formCaption {
+	display: block;
 }
 
 .formCheck {
