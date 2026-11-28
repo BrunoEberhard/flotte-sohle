@@ -1,0 +1,28 @@
+<html th:replace="container.html :: container(~{}, ~{::body})">
+<body>
+
+<h1 th:text="${thread.subject}">Betreff</h1>
+
+<div class="messageMeta">
+	<span th:text="${thread.from}">Absender</span> an <span th:text="${thread.to}">Empfänger</span>
+	&middot; <span th:text="${thread.date}">Datum</span>
+</div>
+
+<p th:if="${thread.replyToId != null}">Antwort auf: <a class="action" th:attr="href=${'/partner/message?id=' + thread.replyToId}" th:text="${thread.replyToSubject}">Ursprung</a></p>
+
+<p class="formOk" th:if="${info}" th:text="${info}">Info</p>
+<p class="formError" th:if="${error}" th:text="${error}">Fehler</p>
+
+<div class="messageText" th:text="${thread.text}">Text</div>
+
+<p><a class="action" href="/partner/messages">Zurück zu den Nachrichten</a></p>
+
+<form method="post" action="/partner/message">
+	<input type="hidden" name="action" value="reply" />
+	<input type="hidden" name="id" th:value="${thread.id}" />
+	<div class="formRow"><label>Antwort<textarea name="text" rows="5" maxlength="2000" required></textarea></label></div>
+	<p><button type="submit">Antworten</button></p>
+</form>
+
+</body>
+</html>

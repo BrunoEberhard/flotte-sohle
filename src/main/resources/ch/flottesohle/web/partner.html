@@ -9,7 +9,7 @@ Angezeigt werden nur Profile, deren E-Mail-Adresse in den letzten 12 Monaten bes
 <p>
 	<span th:unless="${loggedIn}"><a class="action" href="/partner/register">Anmelden</a> &middot;
 	<a class="action" href="/partner/login">Einloggen</a></span>
-	<a th:if="${loggedIn}" class="action" href="/partner/profile">Mein Profil</a>
+	<span th:if="${loggedIn}"><a class="action" href="/partner/profile">Mein Profil</a> &middot; <a class="action" href="/partner/messages">Nachrichten</a></span>
 </p>
 
 <p th:if="${#lists.isEmpty(partners)}">Momentan sind keine Profile veröffentlicht.</p>
@@ -27,6 +27,9 @@ Angezeigt werden nur Profile, deren E-Mail-Adresse in den letzten 12 Monaten bes
 		<ul class="partnerEvents" th:if="${!#lists.isEmpty(partner.events)}">
 			<li th:each="event : ${partner.events}" th:text="${event}">Anlass</li>
 		</ul>
+		<div class="partnerAction" th:if="${loggedIn and partner.id != currentId}">
+			<a class="action" th:attr="href=${'/partner/message/new?to=' + partner.id}">Nachricht senden</a>
+		</div>
 	</div>
 </div>
 

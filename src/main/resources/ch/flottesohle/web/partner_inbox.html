@@ -1,0 +1,33 @@
+<html th:replace="container.html :: container(~{}, ~{::body})">
+<body>
+
+<h1>Nachrichten</h1>
+
+<p class="formOk" th:if="${info}" th:text="${info}">Info</p>
+
+<p>
+	<a class="action" href="/partner.html">Zur Liste</a> &middot;
+	<a class="action" href="/partner/profile">Mein Profil</a>
+</p>
+
+<h2>Empfangen</h2>
+<p th:if="${#lists.isEmpty(received)}">Keine empfangenen Nachrichten.</p>
+<ul class="messageList">
+	<li th:each="m : ${received}">
+		<a class="action" th:attr="href=${'/partner/message?id=' + m.id}" th:text="${m.subject}">Betreff</a>
+		<span class="unread" th:if="${m.unread}">neu</span>
+		<div class="messageMeta"><span th:text="${m.from}">Name</span> &middot; <span th:text="${m.date}">Datum</span></div>
+	</li>
+</ul>
+
+<h2>Gesendet</h2>
+<p th:if="${#lists.isEmpty(sent)}">Keine gesendeten Nachrichten.</p>
+<ul class="messageList">
+	<li th:each="m : ${sent}">
+		<a class="action" th:attr="href=${'/partner/message?id=' + m.id}" th:text="${m.subject}">Betreff</a>
+		<div class="messageMeta">an <span th:text="${m.to}">Name</span> &middot; <span th:text="${m.date}">Datum</span></div>
+	</li>
+</ul>
+
+</body>
+</html>

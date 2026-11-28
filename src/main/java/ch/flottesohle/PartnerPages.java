@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -18,9 +19,11 @@ import org.minimalj.util.StringUtils;
 import ch.flottesohle.backend.FlotteSohleRepository;
 import ch.flottesohle.backend.partner.PartnerAuth;
 import ch.flottesohle.backend.partner.PartnerConfirmTransaction;
+import ch.flottesohle.backend.partner.MarkDancePartnerMessageReadTransaction;
 import ch.flottesohle.backend.partner.PartnerDeleteTransaction;
 import ch.flottesohle.backend.partner.PartnerRegisterTransaction;
 import ch.flottesohle.backend.partner.PartnerUpdateTransaction;
+import ch.flottesohle.backend.partner.SendDancePartnerMessageTransaction;
 import ch.flottesohle.model.DanceEvent;
 import ch.flottesohle.model.partner.DancePartner;
 import ch.flottesohle.model.partner.DancePartner.DancePartnerEvent;
@@ -28,6 +31,7 @@ import ch.flottesohle.model.partner.DancePartner.DancePartnerEvent.DancePartnerE
 import ch.flottesohle.model.partner.DancePartner.DancePartnerGender;
 import ch.flottesohle.model.partner.DancePartner.DancePartnerInterest;
 import ch.flottesohle.model.partner.DancePartner.DancePartnerLevel;
+import ch.flottesohle.model.partner.DancePartnerMessage;
 
 /**
  * HTML-Seiten der Tanzpartner-Suche (öffentliche Site, nicht Minimal-J). Routen unter /partner.html und /partner/…
@@ -53,6 +57,12 @@ public class PartnerPages {
 			confirm(request);
 		} else if (path.equals("/partner/login")) {
 			login(request, action);
+		} else if (path.equals("/partner/messages")) {
+			inbox(request, null);
+		} else if (path.equals("/partner/message/new")) {
+			compose(request, action);
+		} else if (path.equals("/partner/message")) {
+			thread(request, action);
 		} else if (path.equals("/partner/profile")) {
 			profile(request, action);
 		} else {
@@ -64,6 +74,7 @@ public class PartnerPages {
 
 	private static void list(ThymeRequest request) {
 		LocalDateTime validSince = LocalDateTime.now().minusMonths(12);
+		Object me = currentPartnerId(request);
 		List<PartnerView> views = new ArrayList<>();
 		for (DancePartner partner : Backend.find(DancePartner.class, By.ALL.order(DancePartner.$.name))) {
 			// nur bestätigt und in den letzten 12 Monaten bestätigt (sonst ist die Adresse vermutlich nicht mehr aktiv)
@@ -73,7 +84,8 @@ public class PartnerPages {
 			views.add(PartnerView.of(partner));
 		}
 		request.put("partners", views);
-		request.put("loggedIn", currentPartnerId(request) != null);
+		request.put("loggedIn", me != null);
+		request.put("currentId", me == null ? "" : String.valueOf(me));
 		request.sendResponse("partner.html");
 	}
 
@@ -197,6 +209,145 @@ public class PartnerPages {
 		request.put("message", message);
 		request.put("error", error);
 		request.sendResponse("partner_profile.html");
+	}
+
+	// Nachrichten
+
+	private static final DateTimeFormatter dateTimeFormat = DateTimeFormatter.ofPattern("d.M.yyyy HH:mm");
+
+	private static void inbox(ThymeRequest request, String info) {
+		Object me = requireLogin(request);
+		if (me == null) {
+			return;
+		}
+		List<MessageView> received = new ArrayList<>();
+		List<MessageView> sent = new ArrayList<>();
+		for (DancePartnerMessage message : messagesOf(me)) {
+			MessageView view = messageView(message, me);
+			if (view.outgoing) {
+				sent.add(view);
+			} else {
+				received.add(view);
+			}
+		}
+		request.put("received", received);
+		request.put("sent", sent);
+		request.put("info", info);
+		request.sendResponse("partner_inbox.html");
+	}
+
+	private static void compose(ThymeRequest request, String action) {
+		Object me = requireLogin(request);
+		if (me == null) {
+			return;
+		}
+		String to = request.getParameter("to");
+		if ("send".equals(action)) {
+			String subject = trim(request.getParameter("subject"));
+			String text = trim(request.getParameter("text"));
+			String error = Backend.execute(new SendDancePartnerMessageTransaction(me, to, subject, text, null));
+			if (error == null) {
+				inbox(request, "Nachricht gesendet.");
+			} else {
+				showCompose(request, to, subject, text, error);
+			}
+			return;
+		}
+		showCompose(request, to, "", "", null);
+	}
+
+	private static void showCompose(ThymeRequest request, String to, String subject, String text, String error) {
+		DancePartner recipient = to == null ? null : Backend.read(DancePartner.class, to);
+		if (recipient == null || recipient.lastVerified == null) {
+			message(request, 200, "Empfänger nicht gefunden.");
+			return;
+		}
+		request.put("to", to);
+		request.put("recipientName", name(recipient));
+		request.put("subject", subject);
+		request.put("text", text);
+		request.put("error", error);
+		request.sendResponse("partner_compose.html");
+	}
+
+	private static void thread(ThymeRequest request, String action) {
+		Object me = requireLogin(request);
+		if (me == null) {
+			return;
+		}
+		String id = request.getParameter("id");
+		DancePartnerMessage message = id == null ? null : Backend.read(DancePartnerMessage.class, id);
+		if (message == null || !(sameId(message.sender, me) || sameId(message.recipient, me))) {
+			message(request, 200, "Nachricht nicht gefunden.");
+			return;
+		}
+		String info = null;
+		String error = null;
+		if ("reply".equals(action)) {
+			Object otherId = sameId(message.sender, me) ? message.recipient.id : message.sender.id;
+			String subject = message.subject.startsWith("Re: ") ? message.subject : "Re: " + message.subject;
+			error = Backend.execute(new SendDancePartnerMessageTransaction(me, otherId, subject, request.getParameter("text"), message.id));
+			if (error == null) {
+				info = "Antwort gesendet.";
+			}
+		}
+		Backend.execute(new MarkDancePartnerMessageReadTransaction(message.id, me));
+		request.put("thread", messageView(message, me));
+		request.put("info", info);
+		request.put("error", error);
+		request.sendResponse("partner_thread.html");
+	}
+
+	private static Object requireLogin(ThymeRequest request) {
+		Object me = currentPartnerId(request);
+		if (me == null) {
+			message(request, 200, "Bitte melden Sie sich zuerst an.");
+		}
+		return me;
+	}
+
+	private static List<DancePartnerMessage> messagesOf(Object partnerId) {
+		List<DancePartnerMessage> result = new ArrayList<>();
+		for (DancePartnerMessage message : Backend.find(DancePartnerMessage.class, By.ALL.order(DancePartnerMessage.$.createDate))) {
+			if (sameId(message.sender, partnerId) || sameId(message.recipient, partnerId)) {
+				result.add(message);
+			}
+		}
+		Collections.reverse(result);
+		return result;
+	}
+
+	private static MessageView messageView(DancePartnerMessage message, Object me) {
+		MessageView view = new MessageView();
+		view.id = String.valueOf(message.id);
+		view.subject = message.subject;
+		view.text = message.text;
+		view.date = dateTimeFormat.format(message.createDate);
+		view.outgoing = sameId(message.sender, me);
+		view.from = name(message.sender);
+		view.to = name(message.recipient);
+		view.unread = !view.outgoing && message.readDate == null;
+		if (message.replyTo != null) {
+			DancePartnerMessage original = Backend.read(DancePartnerMessage.class, message.replyTo.id);
+			if (original != null) {
+				view.replyToId = String.valueOf(original.id);
+				view.replyToSubject = original.subject;
+			}
+		}
+		return view;
+	}
+
+	private static boolean sameId(DancePartner partner, Object id) {
+		return partner != null && id != null && String.valueOf(partner.id).equals(String.valueOf(id));
+	}
+
+	private static String name(DancePartner partner) {
+		return partner == null || partner.name == null ? "gelöschter Tänzer" : partner.name;
+	}
+
+	public static class MessageView {
+		public String id, subject, text, date, from, to, replyToId, replyToSubject;
+		public boolean unread, outgoing;
 	}
 
 	// Hilfsmethoden
@@ -412,11 +563,12 @@ public class PartnerPages {
 	 * Öffentliche Sicht auf einen Tanzpartner. Enthält bewusst keine Kontaktdaten.
 	 */
 	public static class PartnerView {
-		public String name, gender, birthYear, level, roles, interests;
+		public String id, name, gender, birthYear, level, roles, interests;
 		public List<String> events = new ArrayList<>();
 
 		static PartnerView of(DancePartner partner) {
 			PartnerView view = new PartnerView();
+			view.id = String.valueOf(partner.id);
 			view.name = partner.name;
 			view.gender = partner.gender == DancePartnerGender.male ? "Mann" : "Frau";
 			view.birthYear = partner.birthYear == null ? "" : partner.birthYear.toString();

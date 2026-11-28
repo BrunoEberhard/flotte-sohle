@@ -592,3 +592,36 @@ label {
 .current {
 	font-weight: bold;
 }
+
+/* nachrichten */
+
+.messageList {
+	list-style: none;
+	padding: 0;
+}
+
+.messageList li {
+	padding: 0.5em 0;
+	border-bottom: 1px solid rgb(220,220,220);
+}
+
+.messageMeta {
+	color: #555;
+	margin-top: 0.2em;
+}
+
+.messageText {
+	white-space: pre-wrap;
+	margin: 1em 0;
+	max-width: 40em;
+}
+
+.unread {
+	color: #b00000;
+	font-weight: bold;
+	margin-left: 0.5em;
+}
+
+.partnerAction {
+	margin-top: 0.5em;
+}
