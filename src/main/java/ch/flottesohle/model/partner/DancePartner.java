@@ -21,6 +21,12 @@ public class DancePartner {
 	public static final DancePartner $ = Keys.of(DancePartner.class);
 
 	public Object id;
+	
+	public enum RegisteredBy {
+		email, phone
+	}
+	
+	public RegisteredBy registeredBy;
 
 	public enum DancePartnerGender {
 		male, female;
@@ -39,13 +45,12 @@ public class DancePartner {
 
 	@Size(32)
 	@Width(Width.SMALLER)
-	@Comment("Telefonnummern werden im internationalen Format gespeichert (+41 76 123 45 67) aber im Format des Settings Landes angezeigt. Mehrere Nummer könnten mit Komma separiert eingegeben werden.")
+	@Comment("Telefonnummern werden im internationalen Format gespeichert (+41 76 123 45 67) aber im Format des Settings Landes angezeigt. Mehrere Nummer könnten mit Komma separiert eingegeben werden. Muss gesetzt sein wenn registeredBy phone.")
 	public String phone;
 
-	@NotEmpty
 	@Size(255)
 	@Width(Width.SMALLER)
-	@Comment("Login-Identität. Genau eine Adresse. Nur bestätigte Adressen erscheinen in der Liste bzw. können sich anmelden.")
+	@Comment("Login-Identität. Genau eine Adresse. Nur bestätigte Adressen erscheinen in der Liste bzw. können sich anmelden. Muss gesetzt sein wenn registeredBy email.")
 	public String email;
 	
 	@NotEmpty
@@ -53,8 +58,7 @@ public class DancePartner {
 	public Integer birthYear;
 
 	public enum DancePartnerLevel {
-		// TODO  auf English bitte
-		anfänger, mittel, gut, sehr_gut;
+		beginner, intermediate, good, veryGood;
 	}
 	
 	@NotEmpty
@@ -91,7 +95,6 @@ public class DancePartner {
 	public final Set<DancePartnerInterest> interests = new HashSet<>();
 	
 	public enum DancePartnerInterest {
-		// TODO  auf English bitte
-		einzelneAnlässe, regelmässigAnlässe, Kurse, Bälle, Turniertanz
+		singleEvents, regularEvents, courses, balls, competition
 	}
 }

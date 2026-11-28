@@ -356,13 +356,13 @@ public class PartnerPages {
 
 	private static String levelLabel(DancePartnerLevel level) {
 		switch (level) {
-		case anfänger:
+		case beginner:
 			return "Anfänger";
-		case mittel:
+		case intermediate:
 			return "Mittel";
-		case gut:
+		case good:
 			return "Gut";
-		case sehr_gut:
+		case veryGood:
 			return "Sehr gut";
 		default:
 			return level.name();
@@ -379,15 +379,15 @@ public class PartnerPages {
 
 	private static String interestLabel(DancePartnerInterest interest) {
 		switch (interest) {
-		case einzelneAnlässe:
+		case singleEvents:
 			return "Einzelne Anlässe";
-		case regelmässigAnlässe:
+		case regularEvents:
 			return "Regelmässige Anlässe";
-		case Kurse:
+		case courses:
 			return "Kurse";
-		case Bälle:
+		case balls:
 			return "Bälle";
-		case Turniertanz:
+		case competition:
 			return "Turniertanz";
 		default:
 			return interest.name();
