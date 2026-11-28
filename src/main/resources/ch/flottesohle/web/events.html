@@ -2,6 +2,7 @@
 <head>
 <style>
 .DanceEvent {
+	position: relative;
 	display: inline-block;
 	background: lightgray;
 	padding: 0.2em 1em;
@@ -15,6 +16,31 @@
 
 .Cancelled {
 	background: #d88;
+}
+
+.PartnerHint {
+	position: absolute;
+	right: 0.8em;
+	bottom: 0.4em;
+	text-align: right;
+	color: inherit;
+}
+
+.PartnerHint .PartnerCount {
+	display: block;
+	font-size: x-large;
+}
+
+.PartnerHint .PartnerLabel {
+	display: block;
+	font-size: 0.8em;
+}
+
+.PartnerSmall {
+	grid-column: 2;
+	justify-self: center;
+	white-space: nowrap;
+	color: inherit;
 }
 
 .Header {
@@ -50,6 +76,7 @@
 	}
 	.DanceEventSmall {
 		display: grid;
+		grid-template-columns: 1fr auto 1fr;
 		background: lightgray;
 		position: relative;
 		padding: 0.3em;
@@ -101,11 +128,20 @@
 				<div class="Location" th:if="${event.location}">
 					<a th:if="${event.location.city}" th:text="${event.location.city}">Location city</a>
 				</div>
+				<a class="PartnerHint" th:if="${partnerCounts.getOrDefault(event.id.toString(), 0) > 0}"
+				   th:attr="href=${(isApplication ? '/eventApplication/' : '/event/') + event.id}">
+					<span class="PartnerCount" th:text="${partnerCounts.getOrDefault(event.id.toString(), 0)}">2</span>
+					<span class="PartnerLabel">Tanzpartner</span>
+				</a>
 			</div>
 
 			<div class="DanceEventSmall" th:each="event : ${events.value}">
 				<span class="HeaderSmall"><a th:href="(${isApplication} ? '/eventApplication/' : '/event/') + ${event.id}"
-				   th:text="${event.location.name}">Location</a></span> <span class="LocationSmall"><a
+				   th:text="${event.location.name}">Location</a></span>
+				<a class="PartnerSmall" th:if="${partnerCounts.getOrDefault(event.id.toString(), 0) > 0}"
+				   th:attr="href=${(isApplication ? '/eventApplication/' : '/event/') + event.id}"><span
+					th:text="${partnerCounts.getOrDefault(event.id.toString(), 0)}">2</span> Tanzpartner</a>
+				<span class="LocationSmall"><a
 					th:if="${event.location.city}" th:text="${event.location.city}">Location city</a></span>
 			</div>
 		</div>

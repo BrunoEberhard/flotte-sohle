@@ -36,6 +36,7 @@ public class FlotteSohleThymeHandler extends ThymeHttpHandler {
 		if (StringUtils.equals(path, "/", "/events.html", "/flyer.html")) {
 			List<DanceEvent> events = Backend.find(DanceEvent.class, FlotteSohleRepository.EventsQuery.instance);
 			request.put("eventsByDay", viewEvents(events));
+			PartnerPages.putPartnerCounts(request);
 			request.sendResponse(StringUtils.equals(path, "/flyer.html") ? "flyer.html" : "events.html");
 
 		} else if (path.startsWith("/event/")) {
@@ -61,6 +62,7 @@ public class FlotteSohleThymeHandler extends ThymeHttpHandler {
 			List<DanceEvent> events = Backend.find(DanceEvent.class,
 					By.search(request.getParameter("query")).and(By.field(DanceEvent.$.date, FieldOperator.less, LocalDate.now().plusMonths(1))).order(DanceEvent.$.date));
 			request.put("eventsByDay", viewEvents(events));
+			PartnerPages.putPartnerCounts(request);
 			request.sendResponse("events.html");
 
 		} else if (StringUtils.equals(path, "/locations.html")) {

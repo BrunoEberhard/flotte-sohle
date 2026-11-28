@@ -6,8 +6,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.minimalj.application.Configuration;
 import org.minimalj.backend.Backend;
@@ -112,6 +115,26 @@ public class PartnerPages {
 		}
 		request.put("searchingPartners", searching);
 		request.put("attendingPartners", attending);
+	}
+
+	/**
+	 * Für die Startseite: Anzahl sichtbarer Tänzer pro Anlass (id als String). Anlässe ohne Tänzer fehlen in der Map.
+	 */
+	public static void putPartnerCounts(ThymeRequest request) {
+		Map<String, Set<String>> partnersByEvent = new HashMap<>();
+		for (DancePartner partner : visiblePartners()) {
+			for (DancePartnerEvent partnerEvent : partner.events) {
+				if (partnerEvent.danceEvent != null) {
+					partnersByEvent.computeIfAbsent(String.valueOf(partnerEvent.danceEvent.id), k -> new HashSet<>())
+							.add(String.valueOf(partner.id));
+				}
+			}
+		}
+		Map<String, Integer> counts = new HashMap<>();
+		for (Map.Entry<String, Set<String>> entry : partnersByEvent.entrySet()) {
+			counts.put(entry.getKey(), entry.getValue().size());
+		}
+		request.put("partnerCounts", counts);
 	}
 
 	private static void list(ThymeRequest request) {
