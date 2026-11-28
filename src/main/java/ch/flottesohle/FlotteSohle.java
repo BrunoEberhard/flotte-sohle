@@ -48,6 +48,7 @@ import ch.flottesohle.model.FlotteSohleUser;
 import ch.flottesohle.model.Location;
 import ch.flottesohle.model.partner.DancePartner;
 import ch.flottesohle.model.partner.DancePartnerMessage;
+import ch.flottesohle.model.partner.DancePartnerSession;
 
 public class FlotteSohle extends WebApplication {
 
@@ -151,7 +152,7 @@ public class FlotteSohle extends WebApplication {
 	
 	@Override
 	public Class<?>[] getEntityClasses() {
-		return new Class<?>[] { DanceEvent.class, AccessCounter.class, AdminLog.class, FlotteSohleUser.class, DancePartner.class, DancePartnerMessage.class };
+		return new Class<?>[] { DanceEvent.class, AccessCounter.class, AdminLog.class, FlotteSohleUser.class, DancePartner.class, DancePartnerMessage.class, DancePartnerSession.class };
 	}
 	
 	@Override

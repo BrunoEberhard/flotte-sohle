@@ -4,6 +4,7 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
@@ -16,6 +17,7 @@ import org.minimalj.repository.query.By;
 
 import ch.flottesohle.backend.MailUtil;
 import ch.flottesohle.model.partner.DancePartner;
+import ch.flottesohle.model.partner.DancePartnerSession;
 
 /**
  * Anmeldung der Tanzpartner: Bestätigungslinks, Einmal-Codes per Mail und Session-Tokens.
@@ -33,6 +35,8 @@ public class PartnerAuth {
 	private static final Duration LOGIN_CODE_VALID = Duration.ofMinutes(10);
 	private static final Duration LOGIN_CODE_RESEND_DELAY = Duration.ofMinutes(1);
 	private static final Duration SESSION_VALID = Duration.ofDays(7);
+	/** Dauer, wenn der Tänzer "Eingeloggt bleiben" gewählt hat. */
+	public static final Duration REMEMBER_VALID = Duration.ofDays(90);
 	private static final int MAX_ATTEMPTS = 5;
 
 	public static final PartnerAuth instance = new PartnerAuth(Clock.systemDefaultZone());
@@ -42,7 +46,6 @@ public class PartnerAuth {
 
 	private final Map<String, Expiring<Object>> confirmations = new HashMap<>();
 	private final Map<String, LoginCode> loginCodes = new HashMap<>();
-	private final Map<String, Expiring<Object>> sessions = new HashMap<>();
 
 	PartnerAuth(Clock clock) {
 		this.clock = clock;
@@ -181,14 +184,27 @@ public class PartnerAuth {
 				"Ihr Login-Code lautet: " + code + "\n\nDer Code ist 10 Minuten gültig. Falls Sie keinen Login angefordert haben, können Sie diese E-Mail ignorieren.");
 	}
 
-	// Session
+	// Session (in der Datenbank, damit "Eingeloggt bleiben" einen Neustart übersteht)
 
 	/**
 	 * @return Session-Token für das Cookie, gültig für 7 Tage
 	 */
 	public synchronized String createSession(Object partnerId) {
+		return createSession(partnerId, false);
+	}
+
+	/**
+	 * @param remember true für "Eingeloggt bleiben": Session gilt 90 Tage statt 7
+	 * @return Session-Token
+	 */
+	public synchronized String createSession(Object partnerId, boolean remember) {
 		String token = randomToken(32);
-		sessions.put(token, new Expiring<>(partnerId, Instant.now(clock).plus(SESSION_VALID)));
+		Duration valid = remember ? REMEMBER_VALID : SESSION_VALID;
+		DancePartnerSession session = new DancePartnerSession();
+		session.partner = Backend.read(DancePartner.class, partnerId);
+		session.token = token;
+		session.expires = LocalDateTime.now(clock).plus(valid);
+		Backend.insert(session);
 		return token;
 	}
 
@@ -196,31 +212,41 @@ public class PartnerAuth {
 	 * @return id des angemeldeten Tanzpartners oder null
 	 */
 	public synchronized Object getSessionPartnerId(String token) {
-		if (token == null) {
-			return null;
-		}
-		Expiring<Object> session = sessions.get(token);
+		DancePartnerSession session = findSession(token);
 		if (session == null) {
 			return null;
 		}
-		if (!session.isValid(Instant.now(clock))) {
-			sessions.remove(token);
+		if (!LocalDateTime.now(clock).isBefore(session.expires)) {
+			Backend.delete(session);
 			return null;
 		}
-		return session.value();
+		return session.partner != null ? session.partner.id : null;
 	}
 
 	public synchronized void logout(String token) {
-		if (token != null) {
-			sessions.remove(token);
+		DancePartnerSession session = findSession(token);
+		if (session != null) {
+			Backend.delete(session);
 		}
 	}
 
 	/**
-	 * Meldet alle Sessions eines Tanzpartners ab, zum Beispiel nach dem Löschen des Kontos.
+	 * Meldet alle Sessions eines Tanzpartners ab. Muss vor dem Löschen des Tanzpartners aufgerufen werden.
 	 */
 	public synchronized void logoutPartner(Object partnerId) {
-		sessions.values().removeIf(session -> session.value().equals(partnerId));
+		for (DancePartnerSession session : Backend.find(DancePartnerSession.class, By.ALL)) {
+			if (session.partner != null && String.valueOf(session.partner.id).equals(String.valueOf(partnerId))) {
+				Backend.delete(session);
+			}
+		}
+	}
+
+	private static DancePartnerSession findSession(String token) {
+		if (token == null) {
+			return null;
+		}
+		List<DancePartnerSession> sessions = Backend.find(DancePartnerSession.class, By.field(DancePartnerSession.$.token, token));
+		return sessions.isEmpty() ? null : sessions.get(0);
 	}
 
 	// Hilfsmethoden

@@ -52,11 +52,12 @@ public class PartnerDeleteTransaction implements Transaction<Void> {
 			Backend.delete(message);
 		}
 
+		// Sessions zuerst, sie verweisen auf den Tänzer
+		PartnerAuth.instance.logoutPartner(partnerId);
 		DancePartner partner = Backend.read(DancePartner.class, partnerId);
 		if (partner != null) {
 			Backend.delete(partner);
 		}
-		PartnerAuth.instance.logoutPartner(partnerId);
 		return null;
 	}
 

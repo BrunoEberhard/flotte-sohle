@@ -15,6 +15,7 @@ import java.util.Set;
 import org.minimalj.application.Configuration;
 import org.minimalj.backend.Backend;
 import org.minimalj.frontend.impl.web.Cookies.CookieAttributes;
+import org.minimalj.frontend.impl.web.Cookies.CookieExpiration;
 import org.minimalj.repository.query.By;
 import org.minimalj.thymeleaf.ThymeRequest;
 import org.minimalj.util.StringUtils;
@@ -183,7 +184,7 @@ public class PartnerPages {
 		}
 		// Nach der Bestätigung direkt anmelden, ohne zweiten Login
 		String token = PartnerAuth.instance.createSession(partnerId);
-		setSessionCookie(request, token);
+		setSessionCookie(request, token, false);
 		// Cookie ist in dieser Anfrage noch nicht lesbar, daher die id direkt übergeben
 		showProfile(request, partnerId, "Ihre E-Mail-Adresse ist bestätigt. Sie sind jetzt angemeldet.", null);
 	}
@@ -202,8 +203,9 @@ public class PartnerPages {
 				showLoginCodeStep(request, email, null, "Der Code ist ungültig oder abgelaufen.");
 				return;
 			}
-			String token = PartnerAuth.instance.createSession(partnerId);
-			setSessionCookie(request, token);
+			boolean remember = request.getParameter("remember") != null;
+			String token = PartnerAuth.instance.createSession(partnerId, remember);
+			setSessionCookie(request, token, remember);
 			// Cookie ist in dieser Anfrage noch nicht lesbar, daher die id direkt übergeben
 			showProfile(request, partnerId, null, null);
 		} else if ("dev".equals(action)) {
@@ -212,7 +214,8 @@ public class PartnerPages {
 				showLoginForm(request, "Dieser Tänzer ist nicht bestätigt oder existiert nicht.");
 				return;
 			}
-			setSessionCookie(request, PartnerAuth.instance.createSession(partnerId));
+			boolean remember = request.getParameter("remember") != null;
+			setSessionCookie(request, PartnerAuth.instance.createSession(partnerId, remember), remember);
 			showProfile(request, partnerId, null, null);
 		} else {
 			showLoginForm(request, null);
@@ -454,8 +457,14 @@ public class PartnerPages {
 		return PartnerAuth.instance.getSessionPartnerId(request.getCookies().get(PartnerAuth.SESSION_COOKIE));
 	}
 
-	private static void setSessionCookie(ThymeRequest request, String token) {
+	/**
+	 * @param remember true: Cookie bleibt 90 Tage auf dem Gerät. false: Cookie gilt nur für die Browser-Sitzung.
+	 */
+	private static void setSessionCookie(ThymeRequest request, String token, boolean remember) {
 		CookieAttributes attributes = sessionCookieAttributes();
+		if (remember) {
+			attributes.expires = CookieExpiration.days((int) PartnerAuth.REMEMBER_VALID.toDays());
+		}
 		request.getCookies().set(PartnerAuth.SESSION_COOKIE, token, attributes);
 	}
 

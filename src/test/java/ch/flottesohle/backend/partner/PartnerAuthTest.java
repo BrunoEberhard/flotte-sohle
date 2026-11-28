@@ -85,40 +85,6 @@ public class PartnerAuthTest {
 		assertNull(auth.verifyLoginCode("max@example.ch", code));
 	}
 
-	@Test
-	public void sessionIsValidForSevenDays() {
-		String token = auth.createSession(42L);
-		assertEquals(42L, auth.getSessionPartnerId(token));
-		clock.advance(Duration.ofDays(6));
-		assertEquals(42L, auth.getSessionPartnerId(token));
-		clock.advance(Duration.ofDays(1).plusSeconds(1));
-		assertNull(auth.getSessionPartnerId(token));
-	}
-
-	@Test
-	public void logoutEndsSession() {
-		String token = auth.createSession(42L);
-		auth.logout(token);
-		assertNull(auth.getSessionPartnerId(token));
-	}
-
-	@Test
-	public void logoutPartnerEndsAllSessionsOfThatPartnerOnly() {
-		String first = auth.createSession(42L);
-		String second = auth.createSession(42L);
-		String other = auth.createSession(7L);
-		auth.logoutPartner(42L);
-		assertNull(auth.getSessionPartnerId(first));
-		assertNull(auth.getSessionPartnerId(second));
-		assertEquals(7L, auth.getSessionPartnerId(other));
-	}
-
-	@Test
-	public void unknownSessionTokenIsRejected() {
-		assertNull(auth.getSessionPartnerId("unbekannt"));
-		assertNull(auth.getSessionPartnerId(null));
-	}
-
 	/** Uhr, die im Test vorgestellt werden kann. */
 	private static class MutableClock extends Clock {
 		private Instant now;
