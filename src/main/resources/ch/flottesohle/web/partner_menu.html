@@ -1,0 +1,12 @@
+<div th:fragment="menu" class="partnerMenu">
+	<a class="action" href="/partner.html">Tanzpartner</a>
+	<th:block th:if="${loggedIn}">
+		<a class="action" href="/partner/messages">Nachrichten</a>
+		<a class="action" href="/partner/profile">Mein Profil</a>
+		<a class="action" href="/partner/logout">Ausloggen</a>
+	</th:block>
+	<th:block th:unless="${loggedIn}">
+		<a class="action" href="/partner/register">Anmelden</a>
+		<a class="action" href="/partner/login">Einloggen</a>
+	</th:block>
+</div>

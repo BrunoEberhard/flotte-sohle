@@ -3,6 +3,8 @@
 
 <h1>Mein Profil</h1>
 
+<div th:replace="partner_menu.html :: menu"></div>
+
 <p class="formError" th:if="${error}" th:text="${error}">Fehler</p>
 <p class="formOk" th:if="${message}" th:text="${message}">Gespeichert</p>
 
@@ -59,10 +61,6 @@
 	<p><button type="submit">Speichern</button></p>
 </form>
 
-<form method="post" action="/partner/profile" class="inlineForm">
-	<input type="hidden" name="action" value="logout" />
-	<button type="submit">Abmelden</button>
-</form>
 
 <form method="post" action="/partner/profile" class="inlineForm" onsubmit="return confirm('Profil wirklich löschen?');">
 	<input type="hidden" name="action" value="delete" />

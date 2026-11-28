@@ -3,14 +3,11 @@
 
 <h1>Tanzpartner</h1>
 
+<div th:replace="partner_menu.html :: menu"></div>
+
 <p>Hier suchen Tänzerinnen und Tänzer einen Partner für Anlässe. Kontaktdaten sehen nur angemeldete Tänzer.
 Angezeigt werden nur Profile, deren E-Mail-Adresse in den letzten 12 Monaten bestätigt wurde.</p>
 
-<p>
-	<span th:unless="${loggedIn}"><a class="action" href="/partner/register">Anmelden</a> &middot;
-	<a class="action" href="/partner/login">Einloggen</a></span>
-	<span th:if="${loggedIn}"><a class="action" href="/partner/profile">Mein Profil</a> &middot; <a class="action" href="/partner/messages">Nachrichten</a></span>
-</p>
 
 <p th:if="${#lists.isEmpty(partners)}">Momentan sind keine Profile veröffentlicht.</p>
 

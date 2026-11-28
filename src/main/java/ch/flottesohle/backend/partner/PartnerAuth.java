@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
 
+import org.minimalj.application.Configuration;
 import org.minimalj.backend.Backend;
 import org.minimalj.repository.query.By;
 
@@ -148,6 +149,18 @@ public class PartnerAuth {
 		}
 		loginCodes.remove(key);
 		return findPartnerIdByEmail(key);
+	}
+
+	/**
+	 * Nur im Dev-Modus: Anmeldung ohne Code für eine bestätigte Adresse. Im Produktivbetrieb immer null.
+	 *
+	 * @return id des Tanzpartners oder null
+	 */
+	public Object devLogin(String email) {
+		if (!Configuration.isDevModeActive()) {
+			return null;
+		}
+		return findPartnerIdByEmail(normalize(email));
 	}
 
 	/**

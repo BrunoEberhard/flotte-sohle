@@ -3,6 +3,8 @@
 
 <h1>Nachricht senden</h1>
 
+<div th:replace="partner_menu.html :: menu"></div>
+
 <p>An: <span th:text="${recipientName}">Name</span></p>
 
 <p class="formError" th:if="${error}" th:text="${error}">Fehler</p>

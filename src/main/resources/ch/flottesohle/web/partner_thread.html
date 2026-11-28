@@ -3,6 +3,8 @@
 
 <h1 th:text="${thread.subject}">Betreff</h1>
 
+<div th:replace="partner_menu.html :: menu"></div>
+
 <div class="messageMeta">
 	<span th:text="${thread.from}">Absender</span> an <span th:text="${thread.to}">Empfänger</span>
 	&middot; <span th:text="${thread.date}">Datum</span>

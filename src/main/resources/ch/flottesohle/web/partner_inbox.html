@@ -3,12 +3,10 @@
 
 <h1>Nachrichten</h1>
 
+<div th:replace="partner_menu.html :: menu"></div>
+
 <p class="formOk" th:if="${info}" th:text="${info}">Info</p>
 
-<p>
-	<a class="action" href="/partner.html">Zur Liste</a> &middot;
-	<a class="action" href="/partner/profile">Mein Profil</a>
-</p>
 
 <h2>Empfangen</h2>
 <p th:if="${#lists.isEmpty(received)}">Keine empfangenen Nachrichten.</p>

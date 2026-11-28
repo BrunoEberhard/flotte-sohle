@@ -49,6 +49,8 @@ public class PartnerPages {
 	public static void handle(ThymeRequest request) {
 		String path = request.getPath();
 		String action = request.getParameter("action");
+		// für das Untermenü auf jeder Seite
+		request.put("loggedIn", currentPartnerId(request) != null);
 		if (path.equals("/partner.html")) {
 			list(request);
 		} else if (path.equals("/partner/register")) {
@@ -63,6 +65,8 @@ public class PartnerPages {
 			compose(request, action);
 		} else if (path.equals("/partner/message")) {
 			thread(request, action);
+		} else if (path.equals("/partner/logout")) {
+			logout(request);
 		} else if (path.equals("/partner/profile")) {
 			profile(request, action);
 		} else {
@@ -146,11 +150,40 @@ public class PartnerPages {
 			setSessionCookie(request, token);
 			// Cookie ist in dieser Anfrage noch nicht lesbar, daher die id direkt übergeben
 			showProfile(request, partnerId, null, null);
+		} else if ("dev".equals(action)) {
+			Object partnerId = PartnerAuth.instance.devLogin(trim(request.getParameter("email")));
+			if (partnerId == null) {
+				showLoginForm(request, "Dieser Tänzer ist nicht bestätigt oder existiert nicht.");
+				return;
+			}
+			setSessionCookie(request, PartnerAuth.instance.createSession(partnerId));
+			showProfile(request, partnerId, null, null);
 		} else {
-			request.put("codeStep", false);
-			request.put("email", "");
-			request.sendResponse("partner_login.html");
+			showLoginForm(request, null);
 		}
+	}
+
+	private static void showLoginForm(ThymeRequest request, String error) {
+		boolean devMode = Configuration.isDevModeActive();
+		request.put("codeStep", false);
+		request.put("email", "");
+		request.put("devLogin", devMode);
+		request.put("devUsers", devMode ? devUsers() : new ArrayList<Option>());
+		request.put("error", error);
+		request.sendResponse("partner_login.html");
+	}
+
+	/**
+	 * Nur im Dev-Modus: bestätigte Tänzer zur Auswahl beim Login.
+	 */
+	private static List<Option> devUsers() {
+		List<Option> options = new ArrayList<>();
+		for (DancePartner partner : Backend.find(DancePartner.class, By.ALL.order(DancePartner.$.name))) {
+			if (partner.lastVerified != null && partner.email != null) {
+				options.add(new Option(partner.email, partner.name + " (" + partner.email + ")", false));
+			}
+		}
+		return options;
 	}
 
 	private static void showLoginCodeStep(ThymeRequest request, String email, String message, String error) {
@@ -163,21 +196,23 @@ public class PartnerPages {
 
 	// Profil
 
+	private static void logout(ThymeRequest request) {
+		PartnerAuth.instance.logout(request.getCookies().get(PartnerAuth.SESSION_COOKIE));
+		clearSessionCookie(request);
+		request.put("loggedIn", false);
+		message(request, 200, "Sie sind abgemeldet.");
+	}
+
 	private static void profile(ThymeRequest request, String action) {
 		Object partnerId = currentPartnerId(request);
 		if (partnerId == null) {
 			message(request, 200, "Bitte melden Sie sich zuerst an.");
 			return;
 		}
-		if ("logout".equals(action)) {
-			PartnerAuth.instance.logout(request.getCookies().get(PartnerAuth.SESSION_COOKIE));
-			clearSessionCookie(request);
-			message(request, 200, "Sie sind abgemeldet.");
-			return;
-		}
 		if ("delete".equals(action)) {
 			Backend.execute(new PartnerDeleteTransaction(partnerId));
 			clearSessionCookie(request);
+			request.put("loggedIn", false);
 			message(request, 200, "Ihr Profil wurde gelöscht.");
 			return;
 		}
@@ -199,6 +234,8 @@ public class PartnerPages {
 			message(request, 200, "Profil nicht gefunden.");
 			return;
 		}
+		// Session wurde in dieser Anfrage gesetzt und ist noch nicht lesbar
+		request.put("loggedIn", true);
 		request.put("partner", partner);
 		request.put("genders", genderOptions(partner.gender));
 		request.put("levels", levelOptions(partner.level));
