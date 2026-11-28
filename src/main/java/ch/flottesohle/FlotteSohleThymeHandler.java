@@ -43,6 +43,7 @@ public class FlotteSohleThymeHandler extends ThymeHttpHandler {
 			DanceEvent event = Backend.read(DanceEvent.class, id);
 			request.put("event", event);
 			if (event != null) {
+				PartnerPages.putEventPartners(request, event);
 				request.put("title", event.location.name + " " + shortFormat.format(event.date));
 			} else {
 				request.put("title", "Anlass nicht gefunden");

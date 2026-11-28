@@ -76,15 +76,48 @@ public class PartnerPages {
 
 	// Liste
 
-	private static void list(ThymeRequest request) {
+	/**
+	 * Tänzer, die öffentlich sichtbar sind: bestätigt und in den letzten 12 Monaten bestätigt (sonst ist die Adresse
+	 * vermutlich nicht mehr aktiv).
+	 */
+	private static List<DancePartner> visiblePartners() {
 		LocalDateTime validSince = LocalDateTime.now().minusMonths(12);
+		List<DancePartner> result = new ArrayList<>();
+		for (DancePartner partner : Backend.find(DancePartner.class, By.ALL.order(DancePartner.$.name))) {
+			if (partner.lastVerified != null && !partner.lastVerified.isBefore(validSince)) {
+				result.add(partner);
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * Für die Anlass-Seite: sichtbare Tänzer, die für diesen Anlass jemanden suchen bzw. dabei sind.
+	 */
+	public static void putEventPartners(ThymeRequest request, DanceEvent event) {
+		String eventId = String.valueOf(event.id);
+		List<PartnerView> searching = new ArrayList<>();
+		List<PartnerView> attending = new ArrayList<>();
+		for (DancePartner partner : visiblePartners()) {
+			for (DancePartnerEvent partnerEvent : partner.events) {
+				if (partnerEvent.danceEvent != null && eventId.equals(String.valueOf(partnerEvent.danceEvent.id))) {
+					if (partnerEvent.type == DancePartnerEventType.searchPartner) {
+						searching.add(PartnerView.of(partner));
+					} else {
+						attending.add(PartnerView.of(partner));
+					}
+					break;
+				}
+			}
+		}
+		request.put("searchingPartners", searching);
+		request.put("attendingPartners", attending);
+	}
+
+	private static void list(ThymeRequest request) {
 		Object me = currentPartnerId(request);
 		List<PartnerView> views = new ArrayList<>();
-		for (DancePartner partner : Backend.find(DancePartner.class, By.ALL.order(DancePartner.$.name))) {
-			// nur bestätigt und in den letzten 12 Monaten bestätigt (sonst ist die Adresse vermutlich nicht mehr aktiv)
-			if (partner.lastVerified == null || partner.lastVerified.isBefore(validSince)) {
-				continue;
-			}
+		for (DancePartner partner : visiblePartners()) {
 			views.add(PartnerView.of(partner));
 		}
 		request.put("partners", views);

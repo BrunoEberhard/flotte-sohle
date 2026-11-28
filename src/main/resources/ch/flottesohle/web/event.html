@@ -22,6 +22,23 @@
 		<p>
 			<a th:if="${event.location.url}" th:href="${event.location.url}" th:text="${event.location.url}" target="_blank">Link</a>
 		</p>
+
+		<th:block th:unless="${#lists.isEmpty(searchingPartners) and #lists.isEmpty(attendingPartners)}">
+			<h2>Tanzpartner für diesen Anlass</h2>
+			<th:block th:unless="${#lists.isEmpty(searchingPartners)}">
+				<h3>Suchen einen Partner</h3>
+				<ul class="eventPartnerList">
+					<li th:each="p : ${searchingPartners}"><span th:text="${p.name}">Name</span>, <span th:text="${p.gender}">Frau</span>, <span th:text="${p.level}">Gut</span>, <span th:text="${p.roles}">folgt</span></li>
+				</ul>
+			</th:block>
+			<th:block th:unless="${#lists.isEmpty(attendingPartners)}">
+				<h3>Sind dabei</h3>
+				<ul class="eventPartnerList">
+					<li th:each="p : ${attendingPartners}"><span th:text="${p.name}">Name</span>, <span th:text="${p.gender}">Frau</span>, <span th:text="${p.level}">Gut</span>, <span th:text="${p.roles}">folgt</span></li>
+				</ul>
+			</th:block>
+			<p><a href="/partner.html">Zur Tanzpartner-Suche</a></p>
+		</th:block>
 	</th:block>
 	<th:block th:if="${event} == null">
 		<p>Ups, der Event scheint schon vorbei zu sein.</p>
