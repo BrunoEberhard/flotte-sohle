@@ -28,6 +28,7 @@ import org.quartz.impl.StdSchedulerFactory;
 
 import ch.flottesohle.backend.DanceEventImportJob;
 import ch.flottesohle.backend.DanceEventProviders;
+import ch.flottesohle.backend.DemoDataTransaction;
 import ch.flottesohle.backend.FlotteSohleRepository;
 import ch.flottesohle.frontend.AccessPage;
 import ch.flottesohle.frontend.AdminLogPage;
@@ -161,6 +162,9 @@ public class FlotteSohle extends WebApplication {
 	@Override
 	public void initBackend() {
 		Backend.execute(new FlotteSohleInitTransaction());
+		if (Configuration.isDevModeActive()) {
+			Backend.execute(new DemoDataTransaction());
+		}
 
 		LOG.info(DanceEventProviders.PROVIDERS_BY_LOCATION_ID.size() + " Providers installiert");
 		
