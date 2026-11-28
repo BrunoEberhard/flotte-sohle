@@ -14,6 +14,12 @@ Ihre Kontaktdaten werden in der Liste nie angezeigt.</p>
 	<div class="formRow"><label>Name oder Pseudonym<input type="text" name="name" maxlength="50" required th:value="${partner.name}" /></label></div>
 	<div class="formRow"><label>E-Mail (genau eine Adresse)<input type="email" name="email" maxlength="255" required th:value="${partner.email}" /></label></div>
 	<div class="formRow"><label>Telefon (optional, nicht öffentlich)<input type="tel" name="phone" maxlength="32" th:value="${partner.phone}" /></label></div>
+	<div class="formRow"><label>Land
+		<select name="country" required>
+			<option th:each="c : ${countries}" th:value="${c.value}" th:text="${c.label}" th:selected="${c.selected}">CH</option>
+		</select>
+	</label></div>
+	<div class="formRow"><label>Postleitzahl (optional)<input type="text" name="zip" inputmode="numeric" pattern="[0-9]{1,5}" maxlength="5" th:value="${partner.zip}" /></label></div>
 	<div class="formRow"><label>Jahrgang<input type="number" name="birthYear" min="1900" th:max="${currentYear - 10}" required th:value="${partner.birthYear}" /></label></div>
 
 	<div class="formRow"><label>Geschlecht

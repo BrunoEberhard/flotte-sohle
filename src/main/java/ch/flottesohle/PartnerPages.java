@@ -98,6 +98,7 @@ public class PartnerPages {
 		request.put("genders", genderOptions(partner.gender));
 		request.put("levels", levelOptions(partner.level));
 		request.put("interests", interestOptions(partner.interests));
+		request.put("countries", countryOptions(partner.country));
 		request.put("currentYear", LocalDate.now().getYear());
 		request.sendResponse("partner_register.html");
 	}
@@ -190,6 +191,7 @@ public class PartnerPages {
 		request.put("genders", genderOptions(partner.gender));
 		request.put("levels", levelOptions(partner.level));
 		request.put("interests", interestOptions(partner.interests));
+		request.put("countries", countryOptions(partner.country));
 		request.put("currentYear", LocalDate.now().getYear());
 		request.put("events", eventChoices(partner));
 		request.put("message", message);
@@ -243,6 +245,8 @@ public class PartnerPages {
 		partner.name = trim(request.getParameter("name"));
 		partner.email = trim(request.getParameter("email"));
 		partner.phone = StringUtils.isEmpty(request.getParameter("phone")) ? null : request.getParameter("phone").trim();
+		partner.country = StringUtils.isEmpty(request.getParameter("country")) ? null : request.getParameter("country");
+		partner.zip = StringUtils.isEmpty(request.getParameter("zip")) ? null : request.getParameter("zip").trim();
 		partner.gender = enumValue(DancePartnerGender.class, request.getParameter("gender"));
 		partner.level = enumValue(DancePartnerLevel.class, request.getParameter("level"));
 		partner.leader = request.getParameter("leader") != null;
@@ -342,6 +346,14 @@ public class PartnerPages {
 		List<Option> options = new ArrayList<>();
 		for (DancePartnerGender gender : DancePartnerGender.values()) {
 			options.add(new Option(gender.name(), gender == DancePartnerGender.male ? "Mann" : "Frau", gender == selected));
+		}
+		return options;
+	}
+
+	private static List<Option> countryOptions(String selected) {
+		List<Option> options = new ArrayList<>();
+		for (String country : DancePartner.COUNTRIES) {
+			options.add(new Option(country, country, country.equals(selected)));
 		}
 		return options;
 	}

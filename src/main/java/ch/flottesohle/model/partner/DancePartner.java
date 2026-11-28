@@ -22,11 +22,12 @@ public class DancePartner {
 
 	public Object id;
 	
+	@Comment("Wie der Tänzer registriert wurde. Derzeit wird nur email verwendet, phone (SMS) ist noch nicht umgesetzt.")
 	public enum RegisteredBy {
 		email, phone
 	}
 	
-	public RegisteredBy registeredBy;
+	public RegisteredBy registeredBy = RegisteredBy.email;
 
 	public enum DancePartnerGender {
 		male, female;
@@ -43,14 +44,26 @@ public class DancePartner {
 	@NotEmpty
 	public Boolean leader, follower;
 
+	@Comment("Ländercode. Zur Auswahl stehen die Werte in COUNTRIES.")
+	public static final List<String> COUNTRIES = List.of("CH", "DE", "LI", "AT");
+
+	@NotEmpty
+	@Size(2)
+	public String country = "CH";
+	
+	@Size(5)
+	@Comment("Postleitzahl, nur Ziffern, höchstens 5. Als Text gespeichert, damit führende Nullen (z.B. 01067) erhalten bleiben.")
+	public String zip;
+	
 	@Size(32)
 	@Width(Width.SMALLER)
-	@Comment("Telefonnummern werden im internationalen Format gespeichert (+41 76 123 45 67) aber im Format des Settings Landes angezeigt. Mehrere Nummer könnten mit Komma separiert eingegeben werden. Muss gesetzt sein wenn registeredBy phone.")
+	@Comment("Telefonnummern werden im internationalen Format gespeichert (+41 76 123 45 67) aber im Format des Settings Landes angezeigt. Mehrere Nummer könnten mit Komma separiert eingegeben werden. Optional, da derzeit nur die Registrierung per Email aktiv ist.")
 	public String phone;
 
+	@NotEmpty
 	@Size(255)
 	@Width(Width.SMALLER)
-	@Comment("Login-Identität. Genau eine Adresse. Nur bestätigte Adressen erscheinen in der Liste bzw. können sich anmelden. Muss gesetzt sein wenn registeredBy email.")
+	@Comment("Login-Identität. Genau eine Adresse. Nur bestätigte Adressen erscheinen in der Liste bzw. können sich anmelden. Pflicht, da derzeit nur die Registrierung per Email aktiv ist.")
 	public String email;
 	
 	@NotEmpty

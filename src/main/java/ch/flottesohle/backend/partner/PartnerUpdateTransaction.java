@@ -47,6 +47,12 @@ public class PartnerUpdateTransaction implements Transaction<String> {
 		if (data.name == null || data.name.isBlank()) {
 			return "Bitte geben Sie einen Namen an.";
 		}
+		if (data.country == null || !DancePartner.COUNTRIES.contains(data.country)) {
+			return "Bitte wählen Sie ein Land aus.";
+		}
+		if (data.zip != null && !data.zip.matches("\\d{1,5}")) {
+			return "Die Postleitzahl darf nur aus höchstens 5 Ziffern bestehen.";
+		}
 		if (data.gender == null || data.level == null || data.leader == null || data.follower == null) {
 			return "Bitte füllen Sie alle Pflichtfelder aus.";
 		}
@@ -58,6 +64,8 @@ public class PartnerUpdateTransaction implements Transaction<String> {
 		partner.leader = data.leader;
 		partner.follower = data.follower;
 		partner.phone = data.phone;
+		partner.country = data.country;
+		partner.zip = data.zip;
 		partner.birthYear = data.birthYear;
 		partner.level = data.level;
 

@@ -87,6 +87,12 @@ public class PartnerRegisterTransaction implements Transaction<String> {
 		if (partner.email == null || !partner.email.trim().matches("[^\\s,@]+@[^\\s,@]+\\.[^\\s,@]+")) {
 			return "Bitte geben Sie genau eine gültige E-Mail-Adresse an.";
 		}
+		if (partner.country == null || !DancePartner.COUNTRIES.contains(partner.country)) {
+			return "Bitte wählen Sie ein Land aus.";
+		}
+		if (partner.zip != null && !partner.zip.matches("\\d{1,5}")) {
+			return "Die Postleitzahl darf nur aus höchstens 5 Ziffern bestehen.";
+		}
 		if (partner.gender == null || partner.level == null || partner.leader == null || partner.follower == null) {
 			return "Bitte füllen Sie alle Pflichtfelder aus.";
 		}
