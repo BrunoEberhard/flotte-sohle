@@ -47,6 +47,7 @@ import ch.flottesohle.model.partner.DancePartnerMessage;
 public class PartnerPages {
 
 	private static final DateTimeFormatter dateFormat = DateTimeFormatter.ofPattern("d.M.yyyy");
+	private static final DateTimeFormatter shortDateFormat = DateTimeFormatter.ofPattern("d.M.");
 
 	private PartnerPages() {
 	}
@@ -718,7 +719,10 @@ public class PartnerPages {
 	 */
 	public static class PartnerView {
 		public String id, name, gender, birthYear, level, roles, interests;
-		public List<String> events = new ArrayList<>();
+		/** Für die Liste: z.B. "Gute Tänzerin, Jahrgang 1990, auch als Leader" */
+		public String description;
+		/** Für die Liste: "Ich suche ... für ..." bzw. "Ich bin anwesend am ...", leer wenn keine kommenden Anlässe */
+		public String searching, attending;
 
 		static PartnerView of(DancePartner partner) {
 			PartnerView view = new PartnerView();
@@ -728,6 +732,9 @@ public class PartnerPages {
 			view.birthYear = partner.birthYear == null ? "" : partner.birthYear.toString();
 			view.level = partner.level == null ? "" : levelLabel(partner.level);
 			view.roles = roles(partner);
+			view.description = description(partner);
+			view.searching = eventSentence(partner, DancePartnerEventType.searchPartner);
+			view.attending = eventSentence(partner, DancePartnerEventType.beThere);
 			StringBuilder interestText = new StringBuilder();
 			for (DancePartnerInterest interest : partner.interests) {
 				if (interestText.length() > 0) {
@@ -736,13 +743,76 @@ public class PartnerPages {
 				interestText.append(interestLabel(interest));
 			}
 			view.interests = interestText.toString();
-			for (DancePartnerEvent event : partner.events) {
-				if (event.danceEvent != null) {
-					String type = event.type == DancePartnerEventType.searchPartner ? "sucht Partner" : "ist dabei";
-					view.events.add(eventLabel(event.danceEvent) + " (" + type + ")");
+			return view;
+		}
+
+		private static String description(DancePartner partner) {
+			boolean female = partner.gender == DancePartnerGender.female;
+			StringBuilder s = new StringBuilder(levelDescription(partner.level, female));
+			if (partner.birthYear != null) {
+				s.append(", Jahrgang ").append(partner.birthYear);
+			}
+			boolean leader = Boolean.TRUE.equals(partner.leader);
+			boolean follower = Boolean.TRUE.equals(partner.follower);
+			// Erwähnt wird nur, was vom Üblichen (Mann führt, Frau folgt) abweicht
+			if (female && leader) {
+				s.append(follower ? ", auch als Leader" : ", nur als Leader");
+			} else if (!female && follower) {
+				s.append(leader ? ", auch als Follower" : ", nur als Follower");
+			}
+			return s.toString();
+		}
+
+		private static String levelDescription(DancePartnerLevel level, boolean female) {
+			if (level == null) {
+				return female ? "Tänzerin" : "Tänzer";
+			}
+			switch (level) {
+			case beginner:
+				return female ? "Tänzerin (Beginnerin)" : "Tänzer (Beginner)";
+			case intermediate:
+				return female ? "Tänzerin (Mittelstufe)" : "Tänzer (Mittelstufe)";
+			case good:
+				return female ? "Gute Tänzerin" : "Guter Tänzer";
+			case veryGood:
+				return female ? "Sehr gute Tänzerin" : "Sehr guter Tänzer";
+			default:
+				return level.name();
+			}
+		}
+
+		/**
+		 * @return z.B. "Ich suche einen Tanzpartner für Sa 5.12. Demo Saal und So 6.12. Demo Bar", leer wenn keine
+		 *         kommenden Anlässe dieses Typs eingetragen sind
+		 */
+		private static String eventSentence(DancePartner partner, DancePartnerEventType type) {
+			List<DancePartnerEvent> events = new ArrayList<>();
+			for (DancePartnerEvent event : myEvents(partner)) {
+				if (event.type == type) {
+					events.add(event);
 				}
 			}
-			return view;
+			if (events.isEmpty()) {
+				return "";
+			}
+			StringBuilder s = new StringBuilder();
+			if (type == DancePartnerEventType.searchPartner) {
+				s.append(partner.gender == DancePartnerGender.female ? "Ich suche einen Tanzpartner für " : "Ich suche eine Tanzpartnerin für ");
+			} else {
+				s.append("Ich bin anwesend am ");
+			}
+			for (int i = 0; i < events.size(); i++) {
+				if (i > 0) {
+					s.append(i == events.size() - 1 ? " und " : ", ");
+				}
+				s.append(shortEventLabel(events.get(i).danceEvent));
+			}
+			return s.toString();
+		}
+
+		private static String shortEventLabel(DanceEvent event) {
+			String location = event.location != null ? " " + event.location.name : "";
+			return event.getDayOfWeek().substring(0, 2) + " " + shortDateFormat.format(event.date) + location;
 		}
 
 		private static String roles(DancePartner partner) {

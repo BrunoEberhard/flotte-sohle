@@ -526,19 +526,9 @@ label {
 }
 /* tanzpartner */
 
-.partnerList {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.8em;
-}
-
-.partnerCard {
-	border: 1px solid rgb(160,160,160);
-	border-radius: 0.3em;
-	padding: 0.6em 0.8em;
-	width: 16em;
-	max-width: 100%;
-	box-sizing: border-box;
+.partnerEntry {
+	padding: 0.6em 0;
+	border-bottom: 1px solid rgb(220,220,220);
 }
 
 .partnerName {
@@ -546,14 +536,8 @@ label {
 	font-size: 1.1em;
 }
 
-.partnerData, .partnerInterests {
-	color: #444;
-	margin-top: 0.3em;
-}
-
-.partnerEvents {
-	padding-left: 1.2em;
-	margin: 0.3em 0 0 0;
+.partnerInterests {
+	margin-left: 1em;
 }
 
 .formRow {
