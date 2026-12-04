@@ -12,19 +12,19 @@
 
 	<div class="formRow formPair">
 		<label>Jahrgang<input type="number" name="birthYear" min="1900" th:max="${currentYear - 10}" required th:value="${partner.birthYear}" /></label>
-		<label>Geschlecht
-			<select name="gender" required>
-				<option value="" th:if="${partner.gender == null}">–</option>
-				<option th:each="g : ${genders}" th:value="${g.value}" th:text="${g.label}" th:selected="${g.selected}">Mann</option>
+		<label>Niveau
+			<select name="level" required>
+				<option value="" th:if="${partner.level == null}">–</option>
+				<option th:each="l : ${levels}" th:value="${l.value}" th:text="${l.label}" th:selected="${l.selected}">Mittel</option>
 			</select>
 		</label>
 	</div>
 
 	<div class="formRow formPair">
-		<label>Niveau
-			<select name="level" required>
-				<option value="" th:if="${partner.level == null}">–</option>
-				<option th:each="l : ${levels}" th:value="${l.value}" th:text="${l.label}" th:selected="${l.selected}">Mittel</option>
+		<label>Geschlecht
+			<select name="gender" required>
+				<option value="" th:if="${partner.gender == null}">–</option>
+				<option th:each="g : ${genders}" th:value="${g.value}" th:text="${g.label}" th:selected="${g.selected}">Mann</option>
 			</select>
 		</label>
 		<div class="formChecks">
@@ -35,7 +35,9 @@
 
 	<fieldset class="plain">
 		<legend>Interessen</legend>
-		<label class="formCheck" th:each="i : ${interests}"><input type="checkbox" name="interest" th:value="${i.value}" th:checked="${i.selected}" /> <span th:text="${i.label}">Kurse</span></label>
+		<div class="formChecks">
+			<label th:each="i : ${interests}"><input type="checkbox" name="interest" th:value="${i.value}" th:checked="${i.selected}" /> <span th:text="${i.label}">Kurse</span></label>
+		</div>
 	</fieldset>
 
 	<script>

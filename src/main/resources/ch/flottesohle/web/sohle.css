@@ -600,9 +600,23 @@ label {
 	width: var(--field-width);
 }
 
-/* Checkboxen auf der Höhe des Feldes daneben */
+/* Checkboxen nebeneinander */
 .formChecks {
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: var(--field-gap);
+	row-gap: 0.2em;
+}
+
+/* inline statt flex, damit das Leerzeichen zwischen Checkbox und Text erhalten bleibt */
+.formChecks label {
+	display: inline-block;
+}
+
+/* neben einem Feld: auf der Höhe des Feldes, nicht der Beschriftung */
+.formPair > .formChecks {
 	align-self: flex-end;
+	padding-bottom: 0.3em;
 }
 
 fieldset.plain {
