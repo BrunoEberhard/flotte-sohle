@@ -116,7 +116,7 @@ public class DancePartner {
 			return "Bitte füllen Sie alle Pflichtfelder aus.";
 		}
 		if (!leader && !follower) {
-			return "Bitte wählen Sie mindestens Führen oder Folgen.";
+			return "Bitte wählen Sie mindestens Leader oder Follower.";
 		}
 		int currentYear = Year.now().getValue();
 		if (birthYear == null || birthYear < currentYear - 110 || birthYear > currentYear - 10) {
