@@ -1,11 +1,11 @@
 <html th:replace="container.html :: container(~{}, ~{::body})">
 <body>
 
-<h1>Tanzpartner anmelden</h1>
+<h1>Registrieren</h1>
 
 <div th:replace="partner_menu.html :: menu"></div>
 
-<p>Nach der Anmeldung erhalten Sie eine E-Mail mit einem Bestätigungslink. Erst danach erscheinen Sie in der Liste.
+<p>Nach der Registrierung erhalten Sie eine E-Mail mit einem Bestätigungslink. Erst danach erscheinen Sie in der Liste.
 Ihre Kontaktdaten werden in der Liste nie angezeigt.</p>
 
 <p class="formError" th:if="${error}" th:text="${error}">Fehler</p>
@@ -17,7 +17,7 @@ Ihre Kontaktdaten werden in der Liste nie angezeigt.</p>
 
 	<th:block th:replace="partner_fields.html :: fields"></th:block>
 
-	<p><button type="submit">Anmelden</button></p>
+	<p><button type="submit">Registrieren</button></p>
 </form>
 
 </body>

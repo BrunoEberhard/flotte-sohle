@@ -1,7 +1,7 @@
 <html th:replace="container.html :: container(~{}, ~{::body})">
 <body>
 
-<h1>Tanzpartner einloggen</h1>
+<h1>Anmelden</h1>
 
 <div th:replace="partner_menu.html :: menu"></div>
 
@@ -16,8 +16,8 @@
 				<option th:each="u : ${devUsers}" th:value="${u.value}" th:text="${u.label}">Name</option>
 			</select>
 		</label></div>
-		<div class="formRow"><label class="formCheck"><input type="checkbox" name="remember" /> Eingeloggt bleiben</label></div>
-		<p><button type="submit">Einloggen</button></p>
+		<div class="formRow"><label class="formCheck"><input type="checkbox" name="remember" /> Angemeldet bleiben</label></div>
+		<p><button type="submit">Anmelden</button></p>
 	</form>
 </th:block>
 
@@ -34,11 +34,13 @@
 		<input type="hidden" name="action" value="code" />
 		<input type="hidden" name="email" th:value="${email}" />
 		<div class="formRow"><label>Login-Code aus der E-Mail<input type="text" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required /></label></div>
-		<div class="formRow"><label class="formCheck"><input type="checkbox" name="remember" /> Eingeloggt bleiben (90 Tage auf diesem Gerät)</label></div>
-		<p><button type="submit">Einloggen</button></p>
+		<div class="formRow"><label class="formCheck"><input type="checkbox" name="remember" /> Angemeldet bleiben (90 Tage auf diesem Gerät)</label></div>
+		<p><button type="submit">Anmelden</button></p>
 		<p><a class="action" href="/partner/login">Andere Adresse verwenden</a></p>
 	</form>
 </th:block>
+
+<p th:unless="${codeStep}">Noch keinen Zugang? <a class="action" href="/partner/register">Hier registrieren</a></p>
 
 </body>
 </html>
