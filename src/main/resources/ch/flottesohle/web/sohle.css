@@ -588,6 +588,19 @@ label {
 	width: calc(2 * var(--field-width) + var(--field-gap));
 }
 
+/* Buttons unter den Feldern, der letzte ganz rechts auf der Höhe der Felder */
+.formButtons {
+	display: flex;
+	justify-content: space-between;
+	max-width: calc(2 * var(--field-width) + var(--field-gap));
+	margin: 1em 0;
+}
+
+/* Warnung bei Aktionen, die sich nicht rückgängig machen lassen */
+button.danger {
+	color: #b00000;
+}
+
 /* Zwei Felder nebeneinander, wenn es Platz hat, sonst untereinander */
 .formPair {
 	display: flex;

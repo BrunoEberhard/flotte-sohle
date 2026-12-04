@@ -14,12 +14,15 @@
 
 	<th:block th:replace="partner_fields.html :: fields"></th:block>
 
-	<p><button type="submit">Speichern</button></p>
+	<div class="partnerFields formButtons">
+		<button type="submit">Speichern</button>
+		<!-- gehört zum Formular deleteProfile, Formulare lassen sich nicht verschachteln -->
+		<button type="submit" form="deleteProfile" class="danger">Profil löschen</button>
+	</div>
 </form>
 
-<form method="post" action="/partner/profile" class="inlineForm" onsubmit="return confirm('Profil wirklich löschen?');">
+<form id="deleteProfile" method="post" action="/partner/profile" onsubmit="return confirm('Profil wirklich löschen?');">
 	<input type="hidden" name="action" value="delete" />
-	<button type="submit">Profil löschen</button>
 </form>
 
 </body>
