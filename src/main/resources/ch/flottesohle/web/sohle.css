@@ -572,6 +572,52 @@ label {
 	margin: 0.2em 0;
 }
 
+/* Tanzpartner-Formular: alle Felder gleich breit, der Name doppelt so breit (inkl. Abstand).
+   rem, weil Beschriftungen und Eingabefelder verschiedene Schriftgrössen haben. */
+.partnerFields {
+	--field-width: 14rem;
+	--field-gap: 1rem;
+}
+
+.partnerFields input:not([type="checkbox"]), .partnerFields select {
+	width: var(--field-width);
+	box-sizing: border-box;
+}
+
+.partnerFields input.wide {
+	width: calc(2 * var(--field-width) + var(--field-gap));
+}
+
+/* Zwei Felder nebeneinander, wenn es Platz hat, sonst untereinander */
+.formPair {
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: var(--field-gap);
+	row-gap: 0.6em;
+}
+
+.formPair > * {
+	width: var(--field-width);
+}
+
+/* Checkboxen auf der Höhe des Feldes daneben */
+.formChecks {
+	align-self: flex-end;
+}
+
+fieldset.plain {
+	border: none;
+	padding: 0;
+	margin: 0.6em 0;
+}
+
+/* wie die Beschriftungen der übrigen Felder */
+fieldset.plain legend {
+	padding: 0;
+	color: gray;
+	font-size: small;
+}
+
 .formError {
 	color: #b00000;
 }
