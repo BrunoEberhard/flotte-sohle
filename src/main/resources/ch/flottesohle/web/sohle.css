@@ -298,6 +298,10 @@ textarea {
 	resize: vertical;
 }
 
+textarea.resizable {
+	resize: both;
+}
+
 hr {
 	margin: 0px;
 	border: 0px;
@@ -560,7 +564,7 @@ label {
 	display: block;
 }
 
-.formRow input:not([type="checkbox"]), .formRow select {
+.formRow input:not([type="checkbox"]), .formRow select, .formRow textarea {
 	display: block;
 	margin-top: 0.2em;
 	font-size: 1em;

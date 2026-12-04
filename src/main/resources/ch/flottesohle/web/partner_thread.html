@@ -22,7 +22,7 @@
 <form method="post" action="/partner/message">
 	<input type="hidden" name="action" value="reply" />
 	<input type="hidden" name="id" th:value="${thread.id}" />
-	<div class="formRow"><label>Antwort<textarea name="text" rows="5" maxlength="2000" required></textarea></label></div>
+	<div class="formRow"><label>Antwort<textarea name="text" rows="5" cols="40" class="resizable" maxlength="2000" required></textarea></label></div>
 	<p><button type="submit">Antworten</button></p>
 </form>
 

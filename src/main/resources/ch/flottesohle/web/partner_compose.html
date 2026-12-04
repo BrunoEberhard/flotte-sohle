@@ -13,11 +13,9 @@
 	<input type="hidden" name="action" value="send" />
 	<input type="hidden" name="to" th:value="${to}" />
 	<div class="formRow"><label>Betreff<input type="text" name="subject" maxlength="100" required th:value="${subject}" /></label></div>
-	<div class="formRow"><label>Nachricht<textarea name="text" rows="6" maxlength="2000" required th:text="${text}"></textarea></label></div>
+	<div class="formRow"><label>Nachricht<textarea name="text" rows="6" cols="40" class="resizable" maxlength="2000" required th:text="${text}"></textarea></label></div>
 	<p><button type="submit">Senden</button></p>
 </form>
-
-<p><a class="action" href="/partner.html">Zurück zur Liste</a></p>
 
 </body>
 </html>
