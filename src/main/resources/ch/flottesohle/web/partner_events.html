@@ -9,7 +9,7 @@
 <p class="formOk" th:if="${message}" th:text="${message}">Gespeichert</p>
 
 <div class="partnerFields">
-	<p>Für welche Anlässe suchen Sie jemanden, oder wo sind Sie dabei?</p>
+	<p th:unless="${#lists.isEmpty(myEvents)}">Für diese Anlässe haben Sie sich bereits eingetragen.</p>
 
 	<ul class="partnerEventList" th:unless="${#lists.isEmpty(myEvents)}">
 		<li th:each="e : ${myEvents}">
@@ -21,6 +21,8 @@
 			</form>
 		</li>
 	</ul>
+
+	<p th:unless="${#lists.isEmpty(eventOptions)}">Hier können Sie sich für einen Anlass eintragen.</p>
 
 	<form method="post" action="/partner/events" th:unless="${#lists.isEmpty(eventOptions)}">
 		<input type="hidden" name="action" value="add" />
