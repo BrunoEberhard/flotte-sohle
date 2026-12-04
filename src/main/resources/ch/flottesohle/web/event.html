@@ -28,13 +28,13 @@
 			<th:block th:unless="${#lists.isEmpty(searchingPartners)}">
 				<h3>Suchen einen Partner</h3>
 				<ul class="eventPartnerList">
-					<li th:each="p : ${searchingPartners}"><span th:text="${p.name}">Name</span>, <span th:text="${p.gender}">Frau</span>, <span th:text="${p.level}">Gut</span>, <span th:text="${p.roles}">folgt</span></li>
+					<li th:each="p : ${searchingPartners}"><span th:text="${p.name}">Name</span>, <span th:text="${p.shortDescription}">Gute Tänzerin</span></li>
 				</ul>
 			</th:block>
 			<th:block th:unless="${#lists.isEmpty(attendingPartners)}">
 				<h3>Sind dabei</h3>
 				<ul class="eventPartnerList">
-					<li th:each="p : ${attendingPartners}"><span th:text="${p.name}">Name</span>, <span th:text="${p.gender}">Frau</span>, <span th:text="${p.level}">Gut</span>, <span th:text="${p.roles}">folgt</span></li>
+					<li th:each="p : ${attendingPartners}"><span th:text="${p.name}">Name</span>, <span th:text="${p.shortDescription}">Gute Tänzerin</span></li>
 				</ul>
 			</th:block>
 			<p><a href="/partner.html">Zur Tanzpartner-Suche</a></p>

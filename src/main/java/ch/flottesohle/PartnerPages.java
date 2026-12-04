@@ -718,9 +718,11 @@ public class PartnerPages {
 	 * Öffentliche Sicht auf einen Tanzpartner. Enthält bewusst keine Kontaktdaten.
 	 */
 	public static class PartnerView {
-		public String id, name, gender, birthYear, level, roles, interests;
+		public String id, name, interests;
 		/** Für die Liste: z.B. "Gute Tänzerin, Jahrgang 1990, auch als Leader" */
 		public String description;
+		/** Für die Seite eines Anlasses, ohne Jahrgang: z.B. "Gute Tänzerin, auch als Leader" */
+		public String shortDescription;
 		/** Für die Liste: "Ich suche ... für ..." bzw. "Ich bin anwesend am ...", leer wenn keine kommenden Anlässe */
 		public String searching, attending;
 
@@ -728,11 +730,8 @@ public class PartnerPages {
 			PartnerView view = new PartnerView();
 			view.id = String.valueOf(partner.id);
 			view.name = partner.name;
-			view.gender = partner.gender == DancePartnerGender.male ? "Mann" : "Frau";
-			view.birthYear = partner.birthYear == null ? "" : partner.birthYear.toString();
-			view.level = partner.level == null ? "" : levelLabel(partner.level);
-			view.roles = roles(partner);
 			view.description = description(partner);
+			view.shortDescription = shortDescription(partner);
 			view.searching = eventSentence(partner, DancePartnerEventType.searchPartner);
 			view.attending = eventSentence(partner, DancePartnerEventType.beThere);
 			StringBuilder interestText = new StringBuilder();
@@ -752,15 +751,27 @@ public class PartnerPages {
 			if (partner.birthYear != null) {
 				s.append(", Jahrgang ").append(partner.birthYear);
 			}
+			return s.append(roleSuffix(partner)).toString();
+		}
+
+		private static String shortDescription(DancePartner partner) {
+			boolean female = partner.gender == DancePartnerGender.female;
+			return levelDescription(partner.level, female) + roleSuffix(partner);
+		}
+
+		/**
+		 * Erwähnt wird nur, was vom Üblichen (Mann führt, Frau folgt) abweicht.
+		 */
+		private static String roleSuffix(DancePartner partner) {
+			boolean female = partner.gender == DancePartnerGender.female;
 			boolean leader = Boolean.TRUE.equals(partner.leader);
 			boolean follower = Boolean.TRUE.equals(partner.follower);
-			// Erwähnt wird nur, was vom Üblichen (Mann führt, Frau folgt) abweicht
 			if (female && leader) {
-				s.append(follower ? ", auch als Leader" : ", nur als Leader");
+				return follower ? ", auch als Leader" : ", nur als Leader";
 			} else if (!female && follower) {
-				s.append(leader ? ", auch als Follower" : ", nur als Follower");
+				return leader ? ", auch als Follower" : ", nur als Follower";
 			}
-			return s.toString();
+			return "";
 		}
 
 		private static String levelDescription(DancePartnerLevel level, boolean female) {
@@ -813,16 +824,6 @@ public class PartnerPages {
 		private static String shortEventLabel(DanceEvent event) {
 			String location = event.location != null ? " " + event.location.name : "";
 			return event.getDayOfWeek().substring(0, 2) + " " + shortDateFormat.format(event.date) + location;
-		}
-
-		private static String roles(DancePartner partner) {
-			if (Boolean.TRUE.equals(partner.leader) && Boolean.TRUE.equals(partner.follower)) {
-				return "führt und folgt";
-			} else if (Boolean.TRUE.equals(partner.leader)) {
-				return "führt";
-			} else {
-				return "folgt";
-			}
 		}
 	}
 
