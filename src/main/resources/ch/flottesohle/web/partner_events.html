@@ -1,0 +1,48 @@
+<html th:replace="container.html :: container(~{}, ~{::body})">
+<body>
+
+<h1>Meine Anlässe</h1>
+
+<div th:replace="partner_menu.html :: menu"></div>
+
+<p class="formError" th:if="${error}" th:text="${error}">Fehler</p>
+<p class="formOk" th:if="${message}" th:text="${message}">Gespeichert</p>
+
+<div class="partnerFields">
+	<p>Für welche Anlässe suchen Sie jemanden, oder wo sind Sie dabei?</p>
+
+	<ul class="partnerEventList" th:unless="${#lists.isEmpty(myEvents)}">
+		<li th:each="e : ${myEvents}">
+			<span th:text="${e.label}">Anlass</span>: <span th:text="${e.type}">suche Partner</span>
+			<form method="post" action="/partner/events" class="inlineForm">
+				<input type="hidden" name="action" value="remove" />
+				<input type="hidden" name="eventId" th:value="${e.id}" />
+				<button type="submit" class="action linkButton" title="Eintrag entfernen">(Entfernen)</button>
+			</form>
+		</li>
+	</ul>
+
+	<form method="post" action="/partner/events" th:unless="${#lists.isEmpty(eventOptions)}">
+		<input type="hidden" name="action" value="add" />
+		<div class="formRow formPair">
+			<label class="wide">Anlass
+				<select name="eventId" class="wide" required>
+					<option value="">–</option>
+					<option th:each="o : ${eventOptions}" th:value="${o.value}" th:text="${o.label}">Anlass</option>
+				</select>
+			</label>
+			<label>Ich
+				<select name="type" required>
+					<option value="">–</option>
+					<option value="searchPartner">suche Partner</option>
+					<option value="beThere">bin dabei</option>
+				</select>
+			</label>
+			<div class="formChecks"><button type="submit">Eintragen</button></div>
+		</div>
+	</form>
+	<p th:if="${#lists.isEmpty(eventOptions)}">Keine weiteren kommenden Anlässe vorhanden.</p>
+</div>
+
+</body>
+</html>

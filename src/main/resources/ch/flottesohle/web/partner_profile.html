@@ -14,23 +14,8 @@
 
 	<th:block th:replace="partner_fields.html :: fields"></th:block>
 
-	<fieldset>
-		<legend>Anlässe</legend>
-		<p>Für welche Anlässe suchen Sie jemanden, oder wo sind Sie dabei?</p>
-		<div class="formRow" th:each="e : ${events}">
-			<span th:text="${e.label}">Anlass</span>
-			<select th:name="${'event_' + e.id}">
-				<option value="">–</option>
-				<option value="searchPartner" th:selected="${e.selected == 'searchPartner'}">suche Partner</option>
-				<option value="beThere" th:selected="${e.selected == 'beThere'}">bin dabei</option>
-			</select>
-		</div>
-		<p th:if="${#lists.isEmpty(events)}">Keine kommenden Anlässe vorhanden.</p>
-	</fieldset>
-
 	<p><button type="submit">Speichern</button></p>
 </form>
-
 
 <form method="post" action="/partner/profile" class="inlineForm" onsubmit="return confirm('Profil wirklich löschen?');">
 	<input type="hidden" name="action" value="delete" />

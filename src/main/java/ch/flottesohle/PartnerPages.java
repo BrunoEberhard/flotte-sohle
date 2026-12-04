@@ -6,6 +6,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -25,6 +26,7 @@ import ch.flottesohle.backend.partner.PartnerAuth;
 import ch.flottesohle.backend.partner.PartnerConfirmTransaction;
 import ch.flottesohle.backend.partner.MarkDancePartnerMessageReadTransaction;
 import ch.flottesohle.backend.partner.PartnerDeleteTransaction;
+import ch.flottesohle.backend.partner.PartnerEventTransaction;
 import ch.flottesohle.backend.partner.PartnerRegisterTransaction;
 import ch.flottesohle.backend.partner.PartnerUpdateTransaction;
 import ch.flottesohle.backend.partner.SendDancePartnerMessageTransaction;
@@ -45,7 +47,6 @@ import ch.flottesohle.model.partner.DancePartnerMessage;
 public class PartnerPages {
 
 	private static final DateTimeFormatter dateFormat = DateTimeFormatter.ofPattern("d.M.yyyy");
-	private static final String EVENT_PARAMETER_PREFIX = "event_";
 
 	private PartnerPages() {
 	}
@@ -73,6 +74,8 @@ public class PartnerPages {
 			logout(request);
 		} else if (path.equals("/partner/profile")) {
 			profile(request, action);
+		} else if (path.equals("/partner/events")) {
+			events(request, action);
 		} else {
 			message(request, 404, "Seite nicht gefunden.");
 		}
@@ -286,7 +289,7 @@ public class PartnerPages {
 		String message = null;
 		String error = null;
 		if ("save".equals(action)) {
-			error = Backend.execute(new PartnerUpdateTransaction(partnerId, readForm(request), readEventChoices(request)));
+			error = Backend.execute(new PartnerUpdateTransaction(partnerId, readForm(request)));
 			if (error == null) {
 				message = "Ihre Angaben wurden gespeichert.";
 			}
@@ -303,10 +306,47 @@ public class PartnerPages {
 		// Session wurde in dieser Anfrage gesetzt und ist noch nicht lesbar
 		request.put("loggedIn", true);
 		putFields(request, partner);
-		request.put("events", eventChoices(partner));
 		request.put("message", message);
 		request.put("error", error);
 		request.sendResponse("partner_profile.html");
+	}
+
+	// Meine Anlässe
+
+	private static void events(ThymeRequest request, String action) {
+		Object partnerId = requireLogin(request);
+		if (partnerId == null) {
+			return;
+		}
+		String message = null;
+		String error = null;
+		if ("add".equals(action)) {
+			DancePartnerEventType type = enumValue(DancePartnerEventType.class, request.getParameter("type"));
+			if (type == null) {
+				error = "Bitte wählen Sie, ob Sie jemanden suchen oder dabei sind.";
+			} else {
+				error = Backend.execute(new PartnerEventTransaction(partnerId, emptyToNull(request.getParameter("eventId")), type));
+			}
+			if (error == null) {
+				message = "Der Anlass wurde eingetragen.";
+			}
+		} else if ("remove".equals(action)) {
+			error = Backend.execute(new PartnerEventTransaction(partnerId, emptyToNull(request.getParameter("eventId")), null));
+			if (error == null) {
+				message = "Der Anlass wurde entfernt.";
+			}
+		}
+		DancePartner partner = Backend.read(DancePartner.class, partnerId);
+		if (partner == null) {
+			message(request, 200, "Profil nicht gefunden.");
+			return;
+		}
+		List<DancePartnerEvent> myEvents = myEvents(partner);
+		request.put("myEvents", myEventViews(myEvents));
+		request.put("eventOptions", eventOptions(myEvents));
+		request.put("message", message);
+		request.put("error", error);
+		request.sendResponse("partner_events.html");
 	}
 
 	// Nachrichten
@@ -510,40 +550,53 @@ public class PartnerPages {
 		return partner;
 	}
 
-	private static List<DancePartnerEvent> readEventChoices(ThymeRequest request) {
+	private static String emptyToNull(String value) {
+		return StringUtils.isEmpty(value) ? null : value;
+	}
+
+	/**
+	 * @return eingetragene Anlässe, die noch nicht vorbei sind, nach Datum sortiert
+	 */
+	private static List<DancePartnerEvent> myEvents(DancePartner partner) {
+		LocalDate today = LocalDate.now();
 		List<DancePartnerEvent> events = new ArrayList<>();
-		for (Map.Entry<String, ? extends Collection<String>> parameter : request.getParameters().entrySet()) {
-			if (!parameter.getKey().startsWith(EVENT_PARAMETER_PREFIX)) {
-				continue;
-			}
-			DancePartnerEventType type = enumValue(DancePartnerEventType.class, parameter.getValue().iterator().next());
-			if (type != null) {
-				DanceEvent danceEvent = new DanceEvent();
-				danceEvent.id = parameter.getKey().substring(EVENT_PARAMETER_PREFIX.length());
-				DancePartnerEvent event = new DancePartnerEvent();
-				event.danceEvent = danceEvent;
-				event.type = type;
+		for (DancePartnerEvent event : partner.events) {
+			if (event.danceEvent != null && event.type != null && !event.danceEvent.date.isBefore(today)) {
 				events.add(event);
 			}
 		}
+		events.sort(Comparator.comparing((DancePartnerEvent event) -> event.danceEvent.date).thenComparing(event -> event.danceEvent.from, Comparator.nullsLast(Comparator.naturalOrder())));
 		return events;
 	}
 
-	private static List<EventChoice> eventChoices(DancePartner partner) {
-		List<EventChoice> choices = new ArrayList<>();
-		for (DanceEvent event : Backend.find(DanceEvent.class, FlotteSohleRepository.EventsQuery.instance)) {
-			EventChoice choice = new EventChoice();
-			choice.id = String.valueOf(event.id);
-			choice.label = eventLabel(event);
-			choice.selected = "";
-			for (DancePartnerEvent partnerEvent : partner.events) {
-				if (partnerEvent.danceEvent != null && choice.id.equals(String.valueOf(partnerEvent.danceEvent.id))) {
-					choice.selected = partnerEvent.type.name();
-				}
-			}
-			choices.add(choice);
+	private static List<MyEventView> myEventViews(List<DancePartnerEvent> events) {
+		List<MyEventView> views = new ArrayList<>();
+		for (DancePartnerEvent event : events) {
+			MyEventView view = new MyEventView();
+			view.id = String.valueOf(event.danceEvent.id);
+			view.label = eventLabel(event.danceEvent);
+			view.type = event.type == DancePartnerEventType.searchPartner ? "suche Partner" : "bin dabei";
+			views.add(view);
 		}
-		return choices;
+		return views;
+	}
+
+	/**
+	 * @return kommende Anlässe, die noch nicht eingetragen sind
+	 */
+	private static List<Option> eventOptions(List<DancePartnerEvent> myEvents) {
+		Set<String> taken = new HashSet<>();
+		for (DancePartnerEvent event : myEvents) {
+			taken.add(String.valueOf(event.danceEvent.id));
+		}
+		List<Option> options = new ArrayList<>();
+		for (DanceEvent event : Backend.find(DanceEvent.class, FlotteSohleRepository.EventsQuery.instance)) {
+			String id = String.valueOf(event.id);
+			if (!taken.contains(id)) {
+				options.add(new Option(id, eventLabel(event), false));
+			}
+		}
+		return options;
 	}
 
 	private static String eventLabel(DanceEvent event) {
@@ -703,7 +756,7 @@ public class PartnerPages {
 		}
 	}
 
-	public static class EventChoice {
-		public String id, label, selected;
+	public static class MyEventView {
+		public String id, label, type;
 	}
 }

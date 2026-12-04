@@ -584,7 +584,7 @@ label {
 	box-sizing: border-box;
 }
 
-.partnerFields input.wide {
+.partnerFields input.wide, .partnerFields select.wide {
 	width: calc(2 * var(--field-width) + var(--field-gap));
 }
 
@@ -598,6 +598,14 @@ label {
 
 .formPair > * {
 	width: var(--field-width);
+}
+
+.formPair > .wide {
+	width: calc(2 * var(--field-width) + var(--field-gap));
+}
+
+.formPair > .formChecks:has(> button) {
+	width: auto;
 }
 
 /* Checkboxen nebeneinander */
@@ -623,6 +631,24 @@ fieldset.plain {
 	border: none;
 	padding: 0;
 	margin: 0.6em 0;
+}
+
+.partnerEventList {
+	padding-left: 1.2em;
+}
+
+.partnerEventList .inlineForm {
+	margin-left: 0.3em;
+}
+
+/* Button, der wie ein Link aussieht (Farbe von .action). Für POST-Aktionen, die kein GET-Link sein dürfen. */
+.linkButton, .linkButton:hover {
+	padding: 0;
+	border: none;
+	background: none;
+	box-shadow: none;
+	font-family: inherit;
+	font-size: inherit;
 }
 
 /* wie die Beschriftungen der übrigen Felder */

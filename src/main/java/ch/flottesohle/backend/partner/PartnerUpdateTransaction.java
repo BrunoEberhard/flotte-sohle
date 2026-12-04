@@ -1,38 +1,28 @@
 package ch.flottesohle.backend.partner;
 
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-
 import org.minimalj.backend.Backend;
 import org.minimalj.transaction.Transaction;
 
-import ch.flottesohle.model.DanceEvent;
 import ch.flottesohle.model.partner.DancePartner;
-import ch.flottesohle.model.partner.DancePartner.DancePartnerEvent;
 import ch.flottesohle.model.partner.DancePartner.DancePartnerInterest;
 
 /**
- * Speichert die Angaben eines angemeldeten Tanzpartners. Die E-Mail-Adresse ist nicht änderbar.
- * <p>
- * Nur Anlässe, die noch nicht vorbei sind, werden übernommen.
+ * Speichert die Angaben eines angemeldeten Tanzpartners. Die E-Mail-Adresse ist nicht änderbar. Anlässe werden mit
+ * {@link PartnerEventTransaction} einzeln eingetragen.
  */
 public class PartnerUpdateTransaction implements Transaction<String> {
 	private static final long serialVersionUID = 1L;
 
 	private final Object partnerId;
 	private final DancePartner data;
-	private final List<DancePartnerEvent> events;
 
 	/**
 	 * @param partnerId id des angemeldeten Tanzpartners (aus der Session, nie aus dem Formular)
-	 * @param data      geänderte Felder (name, gender, leader, follower, birthYear, level, interests)
-	 * @param events    gewählte Anlässe mit Typ
+	 * @param data      geänderte Felder (name, gender, leader, follower, country, zip, birthYear, level, interests)
 	 */
-	public PartnerUpdateTransaction(Object partnerId, DancePartner data, List<DancePartnerEvent> events) {
+	public PartnerUpdateTransaction(Object partnerId, DancePartner data) {
 		this.partnerId = partnerId;
 		this.data = data;
-		this.events = events;
 	}
 
 	/**
@@ -63,20 +53,6 @@ public class PartnerUpdateTransaction implements Transaction<String> {
 				partner.interests.add(interest);
 			}
 		}
-
-		List<DancePartnerEvent> validEvents = new ArrayList<>();
-		LocalDate today = LocalDate.now();
-		for (DancePartnerEvent event : events) {
-			DanceEvent danceEvent = event.danceEvent == null ? null : Backend.read(DanceEvent.class, event.danceEvent.id);
-			if (danceEvent != null && event.type != null && !danceEvent.date.isBefore(today)) {
-				DancePartnerEvent validEvent = new DancePartnerEvent();
-				validEvent.danceEvent = danceEvent;
-				validEvent.type = event.type;
-				validEvents.add(validEvent);
-			}
-		}
-		partner.events.clear();
-		partner.events.addAll(validEvents);
 
 		Backend.update(partner);
 		return null;
