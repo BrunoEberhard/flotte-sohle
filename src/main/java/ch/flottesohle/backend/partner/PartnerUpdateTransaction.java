@@ -44,20 +44,9 @@ public class PartnerUpdateTransaction implements Transaction<String> {
 		if (partner == null) {
 			return "Profil nicht gefunden.";
 		}
-		if (data.name == null || data.name.isBlank()) {
-			return "Bitte geben Sie einen Namen an.";
-		}
-		if (data.country == null || !DancePartner.COUNTRIES.contains(data.country)) {
-			return "Bitte wählen Sie ein Land aus.";
-		}
-		if (data.zip != null && !data.zip.matches("\\d{1,5}")) {
-			return "Die Postleitzahl darf nur aus höchstens 5 Ziffern bestehen.";
-		}
-		if (data.gender == null || data.level == null || data.leader == null || data.follower == null) {
-			return "Bitte füllen Sie alle Pflichtfelder aus.";
-		}
-		if (!data.leader && !data.follower) {
-			return "Bitte wählen Sie mindestens Führen oder Folgen.";
+		String error = data.validate();
+		if (error != null) {
+			return error;
 		}
 		partner.name = data.name.trim();
 		partner.gender = data.gender;

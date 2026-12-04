@@ -1,6 +1,7 @@
 package ch.flottesohle.model.partner;
 
 import java.time.LocalDateTime;
+import java.time.Year;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -96,5 +97,31 @@ public class DancePartner {
 	
 	public enum DancePartnerInterest {
 		events, courses, balls, competition
+	}
+	
+	/**
+	 * @return null wenn gültig, sonst eine Fehlermeldung für den Benutzer
+	 */
+	public String validate() {
+		if (name == null || name.isBlank()) {
+			return "Bitte geben Sie einen Namen an.";
+		}
+		if (country == null || !DancePartner.COUNTRIES.contains(country)) {
+			return "Bitte wählen Sie ein Land aus.";
+		}
+		if (zip != null && !zip.matches("\\d{1,5}")) {
+			return "Die Postleitzahl darf nur aus höchstens 5 Ziffern bestehen.";
+		}
+		if (gender == null || level == null || leader == null || follower == null) {
+			return "Bitte füllen Sie alle Pflichtfelder aus.";
+		}
+		if (!leader && !follower) {
+			return "Bitte wählen Sie mindestens Führen oder Folgen.";
+		}
+		int currentYear = Year.now().getValue();
+		if (birthYear == null || birthYear < currentYear - 110 || birthYear > currentYear - 10) {
+			return "Bitte geben Sie einen gültigen Jahrgang an.";
+		}
+		return null;
 	}
 }

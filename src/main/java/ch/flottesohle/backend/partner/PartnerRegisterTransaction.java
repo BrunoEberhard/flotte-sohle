@@ -1,6 +1,5 @@
 package ch.flottesohle.backend.partner;
 
-import java.time.Year;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -81,28 +80,9 @@ public class PartnerRegisterTransaction implements Transaction<String> {
 	}
 
 	private String validate() {
-		if (partner.name == null || partner.name.isBlank()) {
-			return "Bitte geben Sie einen Namen an.";
-		}
 		if (partner.email == null || !partner.email.trim().matches("[^\\s,@]+@[^\\s,@]+\\.[^\\s,@]+")) {
-			return "Bitte geben Sie genau eine gültige E-Mail-Adresse an.";
+			return "Bitte geben Sie eine gültige E-Mail-Adresse an.";
 		}
-		if (partner.country == null || !DancePartner.COUNTRIES.contains(partner.country)) {
-			return "Bitte wählen Sie ein Land aus.";
-		}
-		if (partner.zip != null && !partner.zip.matches("\\d{1,5}")) {
-			return "Die Postleitzahl darf nur aus höchstens 5 Ziffern bestehen.";
-		}
-		if (partner.gender == null || partner.level == null || partner.leader == null || partner.follower == null) {
-			return "Bitte füllen Sie alle Pflichtfelder aus.";
-		}
-		if (!partner.leader && !partner.follower) {
-			return "Bitte wählen Sie mindestens Führen oder Folgen.";
-		}
-		int currentYear = Year.now().getValue();
-		if (partner.birthYear == null || partner.birthYear < currentYear - 110 || partner.birthYear > currentYear - 10) {
-			return "Bitte geben Sie einen gültigen Jahrgang an.";
-		}
-		return null;
+		return partner.validate();
 	}
 }
