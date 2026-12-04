@@ -13,7 +13,6 @@
 	<p>Angemeldet als <span th:text="${partner.email}">adresse</span>. Die Adresse lässt sich nicht ändern.</p>
 
 	<div class="formRow"><label>Name oder Pseudonym<input type="text" name="name" maxlength="50" required th:value="${partner.name}" /></label></div>
-	<div class="formRow"><label>Telefon (optional, nicht öffentlich)<input type="tel" name="phone" maxlength="32" th:value="${partner.phone}" /></label></div>
 	<div class="formRow"><label>Land
 		<select name="country" required>
 			<option th:each="c : ${countries}" th:value="${c.value}" th:text="${c.label}" th:selected="${c.selected}">CH</option>

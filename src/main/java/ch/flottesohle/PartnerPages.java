@@ -497,7 +497,6 @@ public class PartnerPages {
 		DancePartner partner = new DancePartner();
 		partner.name = trim(request.getParameter("name"));
 		partner.email = trim(request.getParameter("email"));
-		partner.phone = StringUtils.isEmpty(request.getParameter("phone")) ? null : request.getParameter("phone").trim();
 		partner.country = StringUtils.isEmpty(request.getParameter("country")) ? null : request.getParameter("country");
 		partner.zip = StringUtils.isEmpty(request.getParameter("zip")) ? null : request.getParameter("zip").trim();
 		partner.gender = enumValue(DancePartnerGender.class, request.getParameter("gender"));

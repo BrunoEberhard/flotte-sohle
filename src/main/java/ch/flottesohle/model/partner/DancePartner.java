@@ -22,13 +22,6 @@ public class DancePartner {
 
 	public Object id;
 	
-	@Comment("Wie der Tänzer registriert wurde. Derzeit wird nur email verwendet, phone (SMS) ist noch nicht umgesetzt.")
-	public enum RegisteredBy {
-		email, phone
-	}
-	
-	public RegisteredBy registeredBy = RegisteredBy.email;
-
 	public enum DancePartnerGender {
 		male, female;
 	}
@@ -55,11 +48,6 @@ public class DancePartner {
 	@Comment("Postleitzahl, nur Ziffern, höchstens 5. Als Text gespeichert, damit führende Nullen (z.B. 01067) erhalten bleiben.")
 	public String zip;
 	
-	@Size(32)
-	@Width(Width.SMALLER)
-	@Comment("Telefonnummern werden im internationalen Format gespeichert (+41 76 123 45 67) aber im Format des Settings Landes angezeigt. Mehrere Nummer könnten mit Komma separiert eingegeben werden. Optional, da derzeit nur die Registrierung per Email aktiv ist.")
-	public String phone;
-
 	@NotEmpty
 	@Size(255)
 	@Width(Width.SMALLER)
