@@ -14,7 +14,7 @@ Ihre Kontaktdaten werden in der Liste nie angezeigt.</p>
 	<input type="hidden" name="action" value="register" />
 
 	<div class="formRow"><label>Name oder Pseudonym<input type="text" name="name" maxlength="50" required th:value="${partner.name}" /></label></div>
-	<div class="formRow"><label>E-Mail (genau eine Adresse)<input type="email" name="email" maxlength="255" required th:value="${partner.email}" /></label></div>
+	<div class="formRow"><label>E-Mail<input type="email" name="email" maxlength="255" required th:value="${partner.email}" /></label></div>
 	<div class="formRow"><label>Land
 		<select name="country" required>
 			<option th:each="c : ${countries}" th:value="${c.value}" th:text="${c.label}" th:selected="${c.selected}">CH</option>

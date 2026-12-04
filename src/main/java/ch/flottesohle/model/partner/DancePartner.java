@@ -51,7 +51,7 @@ public class DancePartner {
 	@NotEmpty
 	@Size(255)
 	@Width(Width.SMALLER)
-	@Comment("Login-Identität. Genau eine Adresse. Nur bestätigte Adressen erscheinen in der Liste bzw. können sich anmelden. Pflicht, da derzeit nur die Registrierung per Email aktiv ist.")
+	@Comment("Login-Identität. Nur bestätigte Adressen erscheinen in der Liste bzw. können sich anmelden. Pflicht, da derzeit nur die Registrierung per Email aktiv ist.")
 	public String email;
 	
 	@NotEmpty
