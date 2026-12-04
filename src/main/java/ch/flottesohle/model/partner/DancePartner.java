@@ -28,7 +28,6 @@ public class DancePartner {
 
 	@NotEmpty
 	@Size(50)
-	@Comment("Anzeigename (Vorname oder Pseudonym)")
 	public String name;
 
 	@NotEmpty
