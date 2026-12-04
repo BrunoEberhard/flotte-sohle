@@ -198,7 +198,8 @@ public class PartnerPages {
 		String token = PartnerAuth.instance.createSession(partnerId);
 		setSessionCookie(request, token, false);
 		// Cookie ist in dieser Anfrage noch nicht lesbar, daher die id direkt übergeben
-		showProfile(request, partnerId, "Ihre E-Mail-Adresse ist bestätigt. Sie sind jetzt angemeldet.", null);
+		// Gleich zu den Anlässen, damit sich der Tänzer dort eintragen kann
+		showEvents(request, partnerId, "Ihre E-Mail-Adresse ist bestätigt. Sie sind jetzt angemeldet.", null);
 	}
 
 	// Login
@@ -339,11 +340,17 @@ public class PartnerPages {
 				message = "Der Anlass wurde entfernt.";
 			}
 		}
+		showEvents(request, partnerId, message, error);
+	}
+
+	private static void showEvents(ThymeRequest request, Object partnerId, String message, String error) {
 		DancePartner partner = Backend.read(DancePartner.class, partnerId);
 		if (partner == null) {
 			message(request, 200, "Profil nicht gefunden.");
 			return;
 		}
+		// Session wurde eventuell in dieser Anfrage gesetzt und ist noch nicht lesbar
+		request.put("loggedIn", true);
 		List<DancePartnerEvent> myEvents = myEvents(partner);
 		request.put("myEvents", myEventViews(myEvents));
 		request.put("eventOptions", eventOptions(myEvents));
