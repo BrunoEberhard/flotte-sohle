@@ -219,7 +219,7 @@ public class PartnerPages {
 			String token = PartnerAuth.instance.createSession(partnerId, remember);
 			setSessionCookie(request, token, remember);
 			// Cookie ist in dieser Anfrage noch nicht lesbar, daher die id direkt übergeben
-			showProfile(request, partnerId, null, null);
+			showInbox(request, partnerId, null);
 		} else if ("dev".equals(action)) {
 			Object partnerId = PartnerAuth.instance.devLogin(trim(request.getParameter("email")));
 			if (partnerId == null) {
@@ -228,7 +228,7 @@ public class PartnerPages {
 			}
 			boolean remember = request.getParameter("remember") != null;
 			setSessionCookie(request, PartnerAuth.instance.createSession(partnerId, remember), remember);
-			showProfile(request, partnerId, null, null);
+			showInbox(request, partnerId, null);
 		} else {
 			showLoginForm(request, null);
 		}
@@ -361,6 +361,12 @@ public class PartnerPages {
 		if (me == null) {
 			return;
 		}
+		showInbox(request, me, info);
+	}
+
+	private static void showInbox(ThymeRequest request, Object me, String info) {
+		// Session wurde eventuell in dieser Anfrage gesetzt und ist noch nicht lesbar
+		request.put("loggedIn", true);
 		List<MessageView> received = new ArrayList<>();
 		List<MessageView> sent = new ArrayList<>();
 		for (DancePartnerMessage message : messagesOf(me)) {
