@@ -42,7 +42,8 @@ import ch.flottesohle.model.partner.DancePartnerMessage;
 /**
  * HTML-Seiten der Tanzpartner-Suche (öffentliche Site, nicht Minimal-J). Routen unter /partner.html und /partner/…
  * Formulare werden per POST abgeschickt, das Feld <code>action</code> entscheidet, was passiert. Nach einem POST wird
- * die Antwort direkt gerendert (ThymeRequest kann nicht umleiten).
+ * die Antwort direkt gerendert (ThymeRequest kann nicht umleiten). Wird keine Antwort gesendet (Ausloggen), zeigt
+ * FlotteSohleThymeHandler die Liste der Anlässe.
  */
 public class PartnerPages {
 
@@ -266,11 +267,12 @@ public class PartnerPages {
 
 	// Profil
 
+	/**
+	 * Sendet keine Antwort, der Aufrufer zeigt danach die Liste der Anlässe.
+	 */
 	private static void logout(ThymeRequest request) {
 		PartnerAuth.instance.logout(request.getCookies().get(PartnerAuth.SESSION_COOKIE));
 		clearSessionCookie(request);
-		request.put("loggedIn", false);
-		message(request, 200, "Sie sind abgemeldet.");
 	}
 
 	private static void profile(ThymeRequest request, String action) {

@@ -26,6 +26,13 @@ public class FlotteSohleThymeHandler extends ThymeHttpHandler {
 
 	private static final LocationMapDataProvider locationMapDataProvider = new LocationMapDataProvider();
 
+	private void showEvents(ThymeRequest request, String template) {
+		List<DanceEvent> events = Backend.find(DanceEvent.class, FlotteSohleRepository.EventsQuery.instance);
+		request.put("eventsByDay", viewEvents(events));
+		PartnerPages.putPartnerCounts(request);
+		request.sendResponse(template);
+	}
+
 	@Override
 	protected void handle(ThymeRequest request) {
 		String path = request.getPath();
@@ -34,10 +41,7 @@ public class FlotteSohleThymeHandler extends ThymeHttpHandler {
 		}
 
 		if (StringUtils.equals(path, "/", "/events.html", "/flyer.html")) {
-			List<DanceEvent> events = Backend.find(DanceEvent.class, FlotteSohleRepository.EventsQuery.instance);
-			request.put("eventsByDay", viewEvents(events));
-			PartnerPages.putPartnerCounts(request);
-			request.sendResponse(StringUtils.equals(path, "/flyer.html") ? "flyer.html" : "events.html");
+			showEvents(request, StringUtils.equals(path, "/flyer.html") ? "flyer.html" : "events.html");
 
 		} else if (path.startsWith("/event/")) {
 			String id = path.substring("/event/".length());
@@ -75,6 +79,10 @@ public class FlotteSohleThymeHandler extends ThymeHttpHandler {
 			request.sendResponse(path);
 		} else if (StringUtils.equals(path, "/partner.html") || path.startsWith("/partner/")) {
 			PartnerPages.handle(request);
+			if (!request.isResponseSent()) {
+				// z.B. nach dem Ausloggen. ThymeRequest kann nicht umleiten.
+				showEvents(request, "events.html");
+			}
 
 		} else if (StringUtils.equals(path, "/infos.html")) {
 			request.sendResponse(path);
