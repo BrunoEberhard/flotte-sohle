@@ -96,6 +96,6 @@ public class DancePartner {
 	public final Set<DancePartnerInterest> interests = new HashSet<>();
 	
 	public enum DancePartnerInterest {
-		singleEvents, regularEvents, courses, balls, competition
+		events, courses, balls, competition
 	}
 }

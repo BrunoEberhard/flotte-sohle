@@ -55,13 +55,13 @@ public class DemoDataTransaction implements Transaction<Void> {
 		partners.add(partner("Anna", 1, DancePartnerGender.female, true, false, 1990, DancePartnerLevel.good, "CH", "8001",
 				DancePartnerInterest.courses, DancePartnerInterest.balls));
 		partners.add(partner("Ben", 2, DancePartnerGender.male, true, true, 1985, DancePartnerLevel.intermediate, "CH", "8400",
-				DancePartnerInterest.singleEvents, DancePartnerInterest.regularEvents));
+				DancePartnerInterest.events));
 		partners.add(partner("Clara", 3, DancePartnerGender.female, false, true, 1993, DancePartnerLevel.beginner, "DE", "10115",
 				DancePartnerInterest.courses));
 		partners.add(partner("David", 4, DancePartnerGender.male, true, false, 1979, DancePartnerLevel.veryGood, "AT", "1010",
 				DancePartnerInterest.competition, DancePartnerInterest.balls));
 		partners.add(partner("Eva", 5, DancePartnerGender.female, false, true, 1988, DancePartnerLevel.good, "CH", "6003",
-				DancePartnerInterest.regularEvents));
+				DancePartnerInterest.events));
 		return partners;
 	}
 

@@ -643,10 +643,8 @@ public class PartnerPages {
 
 	private static String interestLabel(DancePartnerInterest interest) {
 		switch (interest) {
-		case singleEvents:
-			return "Einzelne Anlässe";
-		case regularEvents:
-			return "Regelmässige Anlässe";
+		case events:
+			return "Anlässe";
 		case courses:
 			return "Kurse";
 		case balls:
