@@ -37,4 +37,25 @@
 		<legend>Interessen</legend>
 		<label class="formCheck" th:each="i : ${interests}"><input type="checkbox" name="interest" th:value="${i.value}" th:checked="${i.selected}" /> <span th:text="${i.label}">Kurse</span></label>
 	</fieldset>
+
+	<script>
+		// Bei der Wahl von Mann / Frau Leader bzw. Follower vorschlagen, solange dort noch nichts gesetzt ist.
+		// Ein so gesetzter Vorschlag folgt weiteren Wechseln des Geschlechts, bis die Checkboxen selbst angeklickt werden.
+		(function () {
+			var fields = document.currentScript.parentElement;
+			var gender = fields.querySelector('select[name="gender"]');
+			var leader = fields.querySelector('input[name="leader"]');
+			var follower = fields.querySelector('input[name="follower"]');
+			var suggested = false;
+			gender.addEventListener('change', function () {
+				if (suggested || (!leader.checked && !follower.checked)) {
+					leader.checked = gender.value === 'male';
+					follower.checked = gender.value === 'female';
+					suggested = true;
+				}
+			});
+			leader.addEventListener('change', function () { suggested = false; });
+			follower.addEventListener('change', function () { suggested = false; });
+		})();
+	</script>
 </div>
