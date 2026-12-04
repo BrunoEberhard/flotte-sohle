@@ -13,39 +13,9 @@ Ihre Kontaktdaten werden in der Liste nie angezeigt.</p>
 <form method="post" action="/partner/register">
 	<input type="hidden" name="action" value="register" />
 
-	<div class="formRow"><label>Name<input type="text" name="name" maxlength="50" required th:value="${partner.name}" /></label></div>
 	<div class="formRow"><label>E-Mail<input type="email" name="email" maxlength="255" required th:value="${partner.email}" /></label></div>
-	<div class="formRow"><label>Land
-		<select name="country" required>
-			<option th:each="c : ${countries}" th:value="${c.value}" th:text="${c.label}" th:selected="${c.selected}">CH</option>
-		</select>
-	</label></div>
-	<div class="formRow"><label>Postleitzahl (optional)<input type="text" name="zip" inputmode="numeric" pattern="[0-9]{1,5}" maxlength="5" th:value="${partner.zip}" /></label></div>
-	<div class="formRow"><label>Jahrgang<input type="number" name="birthYear" min="1900" th:max="${currentYear - 10}" required th:value="${partner.birthYear}" /></label></div>
 
-	<div class="formRow"><label>Geschlecht
-		<select name="gender" required>
-			<option value="">–</option>
-			<option th:each="g : ${genders}" th:value="${g.value}" th:text="${g.label}" th:selected="${g.selected}">Mann</option>
-		</select>
-	</label></div>
-
-	<div class="formRow"><label>Niveau
-		<select name="level" required>
-			<option value="">–</option>
-			<option th:each="l : ${levels}" th:value="${l.value}" th:text="${l.label}" th:selected="${l.selected}">Mittel</option>
-		</select>
-	</label></div>
-
-	<div class="formRow">
-		<label><input type="checkbox" name="leader" th:checked="${partner.leader == true}" /> führe</label>
-		<label><input type="checkbox" name="follower" th:checked="${partner.follower == true}" /> folge</label>
-	</div>
-
-	<div class="formRow">
-		<span class="formCaption">Interessen</span>
-		<label class="formCheck" th:each="i : ${interests}"><input type="checkbox" name="interest" th:value="${i.value}" th:checked="${i.selected}" /> <span th:text="${i.label}">Kurse</span></label>
-	</div>
+	<th:block th:replace="partner_fields.html :: fields"></th:block>
 
 	<p><button type="submit">Anmelden</button></p>
 </form>

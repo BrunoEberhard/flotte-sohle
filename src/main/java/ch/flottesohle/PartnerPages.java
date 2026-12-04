@@ -167,13 +167,20 @@ public class PartnerPages {
 	}
 
 	private static void showRegisterForm(ThymeRequest request, DancePartner partner) {
+		putFields(request, partner);
+		request.sendResponse("partner_register.html");
+	}
+
+	/**
+	 * Werte für das gemeinsame Formular-Fragment partner_fields.html
+	 */
+	private static void putFields(ThymeRequest request, DancePartner partner) {
 		request.put("partner", partner);
 		request.put("genders", genderOptions(partner.gender));
 		request.put("levels", levelOptions(partner.level));
 		request.put("interests", interestOptions(partner.interests));
 		request.put("countries", countryOptions(partner.country));
 		request.put("currentYear", LocalDate.now().getYear());
-		request.sendResponse("partner_register.html");
 	}
 
 	private static void confirm(ThymeRequest request) {
@@ -295,12 +302,7 @@ public class PartnerPages {
 		}
 		// Session wurde in dieser Anfrage gesetzt und ist noch nicht lesbar
 		request.put("loggedIn", true);
-		request.put("partner", partner);
-		request.put("genders", genderOptions(partner.gender));
-		request.put("levels", levelOptions(partner.level));
-		request.put("interests", interestOptions(partner.interests));
-		request.put("countries", countryOptions(partner.country));
-		request.put("currentYear", LocalDate.now().getYear());
+		putFields(request, partner);
 		request.put("events", eventChoices(partner));
 		request.put("message", message);
 		request.put("error", error);
