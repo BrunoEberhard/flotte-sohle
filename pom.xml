@@ -156,7 +156,7 @@
 			Aufruf:  mvn install -Pdeploy -DskipTests
 
 			Server:          185.193.66.6 (Port 22, SFTP)
-			Zielverzeichnis: /home/flottesohle/lib
+			Zielverzeichnis: /home/flottesohle/app/lib
 			Achtung: vor dem Upload werden alle *.jar im Zielverzeichnis gelöscht.
 		-->
 		<profile>
