@@ -161,7 +161,9 @@ public class PartnerPages {
 		DancePartner partner = new DancePartner();
 		if ("register".equals(action)) {
 			partner = readForm(request);
-			String error = Backend.execute(new PartnerRegisterTransaction(partner, baseUrl()));
+			boolean accepted = request.getParameter("accept") != null;
+			request.put("accepted", accepted);
+			String error = accepted ? Backend.execute(new PartnerRegisterTransaction(partner, baseUrl())) : "Bitte bestätigen Sie die Bedingungen.";
 			if (error == null) {
 				message(request, 200, "Wir haben Ihnen eine Bestätigungsmail geschickt. Bitte klicken Sie den Link darin an, damit Sie in der Liste erscheinen.");
 				return;

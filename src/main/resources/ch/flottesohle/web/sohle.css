@@ -628,6 +628,14 @@ button.danger {
 	padding-bottom: 0.3em;
 }
 
+/* langer Text neben der Checkbox: eingerückt und nicht breiter als die Felder darüber */
+.acceptTerms {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.4em;
+	max-width: calc(2 * var(--field-width) + var(--field-gap));
+}
+
 fieldset.plain {
 	border: none;
 	padding: 0;

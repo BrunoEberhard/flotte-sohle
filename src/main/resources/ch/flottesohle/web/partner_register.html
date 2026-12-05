@@ -17,6 +17,11 @@ Ihre Kontaktdaten werden in der Liste nie angezeigt.</p>
 
 	<th:block th:replace="partner_fields.html :: fields"></th:block>
 
+	<fieldset class="plain partnerFields">
+		<legend>Bestätigung</legend>
+		<label class="formCheck acceptTerms"><input type="checkbox" name="accept" required th:checked="${accepted}" /> Ich verstehe, dass es sich hier nur um die Vermittlung von Tanzpartnern handelt und werde hier keine unangebrachten oder unerwünschten Nachrichten versenden. Nachrichten sind nicht öffentlich, können aber vom Betreiber von flotte-sohle eingesehen werden. Ein Profil kann jederzeit und ohne Begründung gesperrt werden.</label>
+	</fieldset>
+
 	<p><button type="submit">Registrieren</button></p>
 </form>
 
