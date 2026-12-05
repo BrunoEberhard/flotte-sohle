@@ -3,12 +3,15 @@ package ch.flottesohle;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.minimalj.backend.Backend;
+import org.minimalj.frontend.impl.web.Cookies.CookieAttributes;
+import org.minimalj.frontend.impl.web.Cookies.CookieExpiration;
 import org.minimalj.repository.query.By;
 import org.minimalj.repository.query.FieldOperator;
 import org.minimalj.thymeleaf.ThymeHttpHandler;
@@ -26,11 +29,41 @@ public class FlotteSohleThymeHandler extends ThymeHttpHandler {
 
 	private static final LocationMapDataProvider locationMapDataProvider = new LocationMapDataProvider();
 
-	private void showEvents(ThymeRequest request, String template) {
+	/**
+	 * Testphase der Partnersuche: Sichtbar ist sie nur für Besucher, die /test.html besucht haben (oder eine Seite der Partnersuche,
+	 * z.B. über den Link in einer Mail). Das merkt sich ein Cookie. Sonst sieht die Seite aus wie ohne Partnersuche.
+	 */
+	private static final String PARTNER_TEST_COOKIE = "partnerTest";
+
+	private static boolean partnerTest(ThymeRequest request) {
+		String path = request.getPath();
+		boolean partnerTest = request.getCookies().get(PARTNER_TEST_COOKIE) != null;
+		if (!partnerTest && (StringUtils.equals(path, "/test.html", "/partner.html") || path.startsWith("/partner/"))) {
+			CookieAttributes attributes = CookieAttributes.empty();
+			attributes.httpOnly = true;
+			attributes.sameSite = "lax";
+			attributes.path = "/";
+			attributes.expires = CookieExpiration.days(365);
+			request.getCookies().set(PARTNER_TEST_COOKIE, "1", attributes);
+			partnerTest = true;
+		}
+		return partnerTest;
+	}
+
+	private void showEvents(ThymeRequest request, String template, boolean partnerTest) {
 		List<DanceEvent> events = Backend.find(DanceEvent.class, FlotteSohleRepository.EventsQuery.instance);
 		request.put("eventsByDay", viewEvents(events));
-		PartnerPages.putPartnerCounts(request);
+		putPartnerCounts(request, partnerTest);
 		request.sendResponse(template);
+	}
+
+	private static void putPartnerCounts(ThymeRequest request, boolean partnerTest) {
+		if (partnerTest) {
+			PartnerPages.putPartnerCounts(request);
+		} else {
+			// keine Collections.emptyMap(): Thymeleaf (OGNL) darf deren Methoden nicht aufrufen
+			request.put("partnerCounts", new HashMap<String, Integer>());
+		}
 	}
 
 	@Override
@@ -39,16 +72,23 @@ public class FlotteSohleThymeHandler extends ThymeHttpHandler {
 		if (StringUtils.equals(path, "/sohle.css")) {
 			updateAccessCounter();
 		}
+		boolean partnerTest = partnerTest(request);
+		request.put("partnerTest", partnerTest);
 
-		if (StringUtils.equals(path, "/", "/events.html", "/flyer.html")) {
-			showEvents(request, StringUtils.equals(path, "/flyer.html") ? "flyer.html" : "events.html");
+		if (StringUtils.equals(path, "/", "/events.html", "/test.html", "/flyer.html")) {
+			showEvents(request, StringUtils.equals(path, "/flyer.html") ? "flyer.html" : "events.html", partnerTest);
 
 		} else if (path.startsWith("/event/")) {
 			String id = path.substring("/event/".length());
 			DanceEvent event = Backend.read(DanceEvent.class, id);
 			request.put("event", event);
 			if (event != null) {
-				PartnerPages.putEventPartners(request, event);
+				if (partnerTest) {
+					PartnerPages.putEventPartners(request, event);
+				} else {
+					request.put("searchingPartners", new ArrayList<>());
+					request.put("attendingPartners", new ArrayList<>());
+				}
 				request.put("title", event.location.name + " " + shortFormat.format(event.date));
 			} else {
 				request.put("title", "Anlass nicht gefunden");
@@ -66,7 +106,7 @@ public class FlotteSohleThymeHandler extends ThymeHttpHandler {
 			List<DanceEvent> events = Backend.find(DanceEvent.class,
 					By.search(request.getParameter("query")).and(By.field(DanceEvent.$.date, FieldOperator.less, LocalDate.now().plusMonths(1))).order(DanceEvent.$.date));
 			request.put("eventsByDay", viewEvents(events));
-			PartnerPages.putPartnerCounts(request);
+			putPartnerCounts(request, partnerTest);
 			request.sendResponse("events.html");
 
 		} else if (StringUtils.equals(path, "/locations.html")) {
@@ -81,7 +121,7 @@ public class FlotteSohleThymeHandler extends ThymeHttpHandler {
 			PartnerPages.handle(request);
 			if (!request.isResponseSent()) {
 				// z.B. nach dem Ausloggen. ThymeRequest kann nicht umleiten.
-				showEvents(request, "events.html");
+				showEvents(request, "events.html", partnerTest);
 			}
 
 		} else if (StringUtils.equals(path, "/infos.html")) {

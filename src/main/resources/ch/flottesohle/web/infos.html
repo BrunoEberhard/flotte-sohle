@@ -23,7 +23,8 @@ Für vieles andere gibt es bereits gute Sites:</p>
 
 <h2>Cookies</h2>
 
-<p>Ausser bei der Tanzpartner-Suche verwendet diese Seite keine Cookies. Dort wird nach dem Login ein Session-Cookie gesetzt, damit Sie angemeldet bleiben. Es enthält keine persönlichen Daten und läuft nach sieben Tagen ab.</p>
+<p th:unless="${partnerTest}">Diese Seite verwendet keine Cookies.</p>
+<p th:if="${partnerTest}">Ausser bei der Tanzpartner-Suche verwendet diese Seite keine Cookies. Dort wird nach dem Login ein Session-Cookie gesetzt, damit Sie angemeldet bleiben. Es enthält keine persönlichen Daten und läuft nach sieben Tagen ab.</p>
 
 <h2>Technisches</h2>
 
