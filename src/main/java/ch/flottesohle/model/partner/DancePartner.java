@@ -79,6 +79,9 @@ public class DancePartner {
 	@NotEmpty
 	public LocalDateTime lastUpdate;
 	
+	@NotEmpty
+	public Boolean sendNotifications = false;
+	
 	@Comment("Events, an denen der Tänzer teilnimmt, oder für den er/sie jemanden sucht.")
 	public final List<DancePartnerEvent> events = new ArrayList<>();
 	

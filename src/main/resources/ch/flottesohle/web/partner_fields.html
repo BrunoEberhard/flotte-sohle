@@ -40,6 +40,13 @@
 		</div>
 	</fieldset>
 
+	<fieldset class="plain">
+		<legend>Bei neuer Nachricht</legend>
+		<div class="formChecks">
+			<label><input type="checkbox" name="sendNotifications" th:checked="${partner.sendNotifications == true}" /> E-Mail erhalten</label>
+		</div>
+	</fieldset>
+
 	<script>
 		// Bei der Wahl von Mann / Frau Leader bzw. Follower vorschlagen, solange dort noch nichts gesetzt ist.
 		// Ein so gesetzter Vorschlag folgt weiteren Wechseln des Geschlechts, bis die Checkboxen selbst angeklickt werden.

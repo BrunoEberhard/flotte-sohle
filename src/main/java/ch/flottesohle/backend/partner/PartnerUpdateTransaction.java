@@ -18,7 +18,8 @@ public class PartnerUpdateTransaction implements Transaction<String> {
 
 	/**
 	 * @param partnerId id des angemeldeten Tanzpartners (aus der Session, nie aus dem Formular)
-	 * @param data      geänderte Felder (name, gender, leader, follower, country, zip, birthYear, level, interests)
+	 * @param data      geänderte Felder (name, gender, leader, follower, country, zip, birthYear, level, interests,
+	 *                  sendNotifications)
 	 */
 	public PartnerUpdateTransaction(Object partnerId, DancePartner data) {
 		this.partnerId = partnerId;
@@ -46,6 +47,7 @@ public class PartnerUpdateTransaction implements Transaction<String> {
 		partner.zip = data.zip;
 		partner.birthYear = data.birthYear;
 		partner.level = data.level;
+		partner.sendNotifications = data.sendNotifications;
 
 		partner.interests.clear();
 		if (data.interests != null) {

@@ -236,6 +236,9 @@ public class PartnerPages {
 			boolean remember = request.getParameter("remember") != null;
 			setSessionCookie(request, PartnerAuth.instance.createSession(partnerId, remember), remember);
 			showAfterLogin(request, partnerId, to);
+		} else if (currentPartnerId(request) != null) {
+			// schon angemeldet, z.B. über den Link in einer Benachrichtigung
+			showAfterLogin(request, currentPartnerId(request), to);
 		} else {
 			showLoginForm(request, null);
 		}
@@ -415,7 +418,7 @@ public class PartnerPages {
 		if ("send".equals(action)) {
 			String subject = trim(request.getParameter("subject"));
 			String text = trim(request.getParameter("text"));
-			String error = Backend.execute(new SendDancePartnerMessageTransaction(me, to, subject, text, null));
+			String error = Backend.execute(new SendDancePartnerMessageTransaction(me, to, subject, text, null, baseUrl()));
 			if (error == null) {
 				inbox(request, "Nachricht gesendet.");
 			} else {
@@ -456,7 +459,7 @@ public class PartnerPages {
 		if ("reply".equals(action)) {
 			Object otherId = sameId(message.sender, me) ? message.recipient.id : message.sender.id;
 			String subject = message.subject.startsWith("Re: ") ? message.subject : "Re: " + message.subject;
-			error = Backend.execute(new SendDancePartnerMessageTransaction(me, otherId, subject, request.getParameter("text"), message.id));
+			error = Backend.execute(new SendDancePartnerMessageTransaction(me, otherId, subject, request.getParameter("text"), message.id, baseUrl()));
 			if (error == null) {
 				info = "Antwort gesendet.";
 			}
@@ -577,6 +580,7 @@ public class PartnerPages {
 		partner.level = enumValue(DancePartnerLevel.class, request.getParameter("level"));
 		partner.leader = request.getParameter("leader") != null;
 		partner.follower = request.getParameter("follower") != null;
+		partner.sendNotifications = request.getParameter("sendNotifications") != null;
 		partner.birthYear = integerValue(request.getParameter("birthYear"));
 		partner.interests.addAll(enumValues(DancePartnerInterest.class, request.getParameters().get("interest")));
 		return partner;

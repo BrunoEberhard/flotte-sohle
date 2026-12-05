@@ -1,35 +1,44 @@
 package ch.flottesohle.backend.partner;
 
+import java.util.logging.Logger;
+
 import org.minimalj.backend.Backend;
 import org.minimalj.transaction.Transaction;
 
+import ch.flottesohle.backend.MailUtil;
 import ch.flottesohle.model.partner.DancePartner;
 import ch.flottesohle.model.partner.DancePartnerMessage;
 import ch.flottesohle.model.partner.DancePartnerMessage.DancePartnerMessageRef;
 
 /**
- * Sendet eine Nachricht von einem angemeldeten Tanzpartner an einen anderen. Empfänger muss bestätigt sein.
+ * Sendet eine Nachricht von einem angemeldeten Tanzpartner an einen anderen. Empfänger muss bestätigt sein. Hat der
+ * Empfänger sendNotifications gesetzt, erhält er eine E-Mail mit Absender und Betreff, nicht aber dem Text.
  *
  * @return null wenn erfolgreich, sonst eine Fehlermeldung
  */
 public class SendDancePartnerMessageTransaction implements Transaction<String> {
 	private static final long serialVersionUID = 1L;
 
+	private static final Logger LOG = Logger.getLogger(SendDancePartnerMessageTransaction.class.getName());
+
 	private final Object senderId;
 	private final Object recipientId;
 	private final String subject;
 	private final String text;
 	private final Object replyToId;
+	private final String baseUrl;
 
 	/**
 	 * @param replyToId id der Ursprungsnachricht bei einer Antwort, sonst null
+	 * @param baseUrl   Adresse der Website, z.B. https://www.flottesohle.ch, für den Link in der Benachrichtigung
 	 */
-	public SendDancePartnerMessageTransaction(Object senderId, Object recipientId, String subject, String text, Object replyToId) {
+	public SendDancePartnerMessageTransaction(Object senderId, Object recipientId, String subject, String text, Object replyToId, String baseUrl) {
 		this.senderId = senderId;
 		this.recipientId = recipientId;
 		this.subject = subject;
 		this.text = text;
 		this.replyToId = replyToId;
+		this.baseUrl = baseUrl;
 	}
 
 	@Override
@@ -75,6 +84,20 @@ public class SendDancePartnerMessageTransaction implements Transaction<String> {
 			message.replyTo = replyTo;
 		}
 		Backend.insert(message);
+		if (Boolean.TRUE.equals(recipient.sendNotifications)) {
+			sendNotification(sender, recipient, cleanSubject);
+		}
 		return null;
+	}
+
+	private void sendNotification(DancePartner sender, DancePartner recipient, String subject) {
+		boolean sent = MailUtil.instance.sendText(recipient.email, recipient.name, "Flotte Sohle Tanzpartner: Neue Nachricht von " + sender.name,
+				"Hallo " + recipient.name + "\n\n" + sender.name + " hat Ihnen eine Nachricht geschickt:\n\nBetreff: " + subject
+						+ "\n\nSie können die Nachricht auf der Website lesen und beantworten:\n\n" + baseUrl + "/partner/login"
+						+ "\n\nDiese Benachrichtigung können Sie in Ihrem Profil abschalten.");
+		if (!sent) {
+			// Die Nachricht ist trotzdem gespeichert
+			LOG.warning("Benachrichtigung an Tanzpartner " + recipient.id + " konnte nicht gesendet werden");
+		}
 	}
 }
