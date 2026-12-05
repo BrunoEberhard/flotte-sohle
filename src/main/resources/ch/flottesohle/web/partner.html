@@ -5,10 +5,6 @@
 
 <div th:replace="partner_menu.html :: menu"></div>
 
-<p>Hier suchen Tänzerinnen und Tänzer einen Partner für Anlässe. Kontaktdaten sehen nur angemeldete Tänzer.
-Angezeigt werden nur Profile, deren E-Mail-Adresse in den letzten 12 Monaten bestätigt wurde.</p>
-
-
 <p th:if="${#lists.isEmpty(partners)}">Momentan sind keine Profile veröffentlicht.</p>
 
 <div class="partnerList">
