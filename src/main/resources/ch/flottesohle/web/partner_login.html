@@ -11,6 +11,7 @@
 	<p>Entwicklungsmodus: Login ohne E-Mail. Wähle einen bestätigten Tänzer.</p>
 	<form method="post" action="/partner/login">
 		<input type="hidden" name="action" value="dev" />
+		<input type="hidden" name="to" th:if="${to}" th:value="${to}" />
 		<div class="formRow"><label>Tänzer
 			<select name="email">
 				<option th:each="u : ${devUsers}" th:value="${u.value}" th:text="${u.label}">Name</option>
@@ -26,17 +27,19 @@
 
 	<form method="post" action="/partner/login" th:unless="${codeStep}">
 		<input type="hidden" name="action" value="email" />
+		<input type="hidden" name="to" th:if="${to}" th:value="${to}" />
 		<div class="formRow"><label>E-Mail<input type="email" name="email" maxlength="255" required /></label></div>
 		<p><button type="submit">Code per E-Mail anfordern</button></p>
 	</form>
 
 	<form method="post" action="/partner/login" th:if="${codeStep}">
 		<input type="hidden" name="action" value="code" />
+		<input type="hidden" name="to" th:if="${to}" th:value="${to}" />
 		<input type="hidden" name="email" th:value="${email}" />
 		<div class="formRow"><label>Login-Code aus der E-Mail<input type="text" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required /></label></div>
 		<div class="formRow"><label class="formCheck"><input type="checkbox" name="remember" /> Angemeldet bleiben (90 Tage auf diesem Gerät)</label></div>
 		<p><button type="submit">Anmelden</button></p>
-		<p><a class="action" href="/partner/login">Andere Adresse verwenden</a></p>
+		<p><a class="action" th:href="${to == null ? '/partner/login' : '/partner/login?to=' + to}" href="/partner/login">Andere Adresse verwenden</a></p>
 	</form>
 </th:block>
 

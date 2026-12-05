@@ -204,7 +204,13 @@ public class PartnerPages {
 
 	// Login
 
+	/**
+	 * Der Parameter <code>to</code> (Empfänger einer Nachricht) wird durch die Schritte der Anmeldung mitgegeben. Ist er
+	 * gesetzt, geht es nach der Anmeldung direkt zur neuen Nachricht an diesen Empfänger.
+	 */
 	private static void login(ThymeRequest request, String action) {
+		String to = emptyToNull(request.getParameter("to"));
+		request.put("to", to);
 		if ("email".equals(action)) {
 			String email = trim(request.getParameter("email"));
 			PartnerAuth.instance.requestLogin(email);
@@ -220,7 +226,7 @@ public class PartnerPages {
 			String token = PartnerAuth.instance.createSession(partnerId, remember);
 			setSessionCookie(request, token, remember);
 			// Cookie ist in dieser Anfrage noch nicht lesbar, daher die id direkt übergeben
-			showInbox(request, partnerId, null);
+			showAfterLogin(request, partnerId, to);
 		} else if ("dev".equals(action)) {
 			Object partnerId = PartnerAuth.instance.devLogin(trim(request.getParameter("email")));
 			if (partnerId == null) {
@@ -229,9 +235,19 @@ public class PartnerPages {
 			}
 			boolean remember = request.getParameter("remember") != null;
 			setSessionCookie(request, PartnerAuth.instance.createSession(partnerId, remember), remember);
-			showInbox(request, partnerId, null);
+			showAfterLogin(request, partnerId, to);
 		} else {
 			showLoginForm(request, null);
+		}
+	}
+
+	private static void showAfterLogin(ThymeRequest request, Object partnerId, String to) {
+		if (to != null) {
+			// Session wurde in dieser Anfrage gesetzt und ist noch nicht lesbar
+			request.put("loggedIn", true);
+			showCompose(request, to, "", "", null);
+		} else {
+			showInbox(request, partnerId, null);
 		}
 	}
 

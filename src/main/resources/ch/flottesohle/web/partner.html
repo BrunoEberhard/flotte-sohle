@@ -13,8 +13,8 @@
 		<div th:text="${partner.description}">Gute Tänzerin, Jahrgang 1990, auch als Leader</div>
 		<div th:if="${partner.searching != ''}" th:text="${partner.searching}">Ich suche einen Tanzpartner für Sa 5.12. Demo Saal</div>
 		<div th:if="${partner.attending != ''}" th:text="${partner.attending}">Ich bin anwesend am So 6.12. Demo Bar</div>
-		<div class="partnerAction" th:if="${loggedIn and partner.id != currentId}">
-			<a class="action" th:attr="href=${'/partner/message/new?to=' + partner.id}">Nachricht senden</a>
+		<div class="partnerAction" th:if="${partner.id != currentId}">
+			<a class="action" th:attr="href=${loggedIn ? '/partner/message/new?to=' + partner.id : '/partner/login?to=' + partner.id}">Nachricht senden</a>
 		</div>
 	</div>
 </div>
