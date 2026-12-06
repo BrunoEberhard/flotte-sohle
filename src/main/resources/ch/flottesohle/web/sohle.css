@@ -510,7 +510,7 @@ button:hover[disabled="true"] {
 
 label {
 	font-weight: unset;
-	color: gray;
+	color: #555;
 	font-size: small;
 }
 
@@ -663,7 +663,7 @@ fieldset.plain {
 /* wie die Beschriftungen der übrigen Felder */
 fieldset.plain legend {
 	padding: 0;
-	color: gray;
+	color: #555;
 	font-size: small;
 }
 
