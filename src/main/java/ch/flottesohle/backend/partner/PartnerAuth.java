@@ -5,10 +5,14 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.ArrayDeque;
 import java.util.Base64;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.logging.Logger;
 
 import org.minimalj.application.Configuration;
@@ -24,6 +28,20 @@ import ch.flottesohle.model.partner.DancePartnerSession;
  * <p>
  * Alles nur im Speicher. Ein Neustart des Servers meldet alle Tanzpartner ab und macht offene Codes ungültig. Für eine
  * rudimentäre Suche bewusst so einfach gehalten.
+ * <p>
+ * Schutz gegen Durchprobieren der Login-Codes:
+ * <ul>
+ * <li>Der Code ist nur 4-stellig, solange die Adresse seit der letzten erfolgreichen Anmeldung keinen Fehlversuch
+ * hatte. Nach einem Neustart sind wieder alle Adressen ohne Fehlversuch. Ein 4-stelliger Code erlaubt nur
+ * {@value #MAX_ATTEMPTS_SHORT_CODE} Versuche. Danach gibt es nur noch 6-stellige Codes mit {@value #MAX_ATTEMPTS}
+ * Versuchen.</li>
+ * <li>Pro Adresse höchstens {@value #MAX_FAILURES_PER_ADDRESS} Fehlversuche pro Stunde, danach wird kein Code mehr
+ * geprüft.</li>
+ * <li>Über alle Adressen: ab {@value #SHORT_CODE_GLOBAL_LIMIT} Fehlversuchen pro Stunde gibt es für alle nur noch
+ * 6-stellige Codes, ab {@value #MAX_FAILURES_GLOBAL} wird gar kein Code mehr geprüft, bis die Stunde vorbei ist.</li>
+ * </ul>
+ * Zusammen mit der Sperre von einer Minute zwischen zwei Codes sind so pro Adresse und Tag höchstens 240 Versuche auf
+ * 6-stellige Codes möglich.
  */
 public class PartnerAuth {
 
@@ -37,7 +55,12 @@ public class PartnerAuth {
 	private static final Duration SESSION_VALID = Duration.ofDays(7);
 	/** Dauer, wenn der Tänzer "Eingeloggt bleiben" gewählt hat. */
 	public static final Duration REMEMBER_VALID = Duration.ofDays(90);
-	private static final int MAX_ATTEMPTS = 5;
+	static final int MAX_ATTEMPTS = 5;
+	static final int MAX_ATTEMPTS_SHORT_CODE = 3;
+	private static final Duration FAILURE_WINDOW = Duration.ofHours(1);
+	static final int MAX_FAILURES_PER_ADDRESS = 10;
+	static final int SHORT_CODE_GLOBAL_LIMIT = 10;
+	static final int MAX_FAILURES_GLOBAL = 100;
 
 	public static final PartnerAuth instance = new PartnerAuth(Clock.systemDefaultZone());
 
@@ -46,6 +69,11 @@ public class PartnerAuth {
 
 	private final Map<String, Expiring<Object>> confirmations = new HashMap<>();
 	private final Map<String, LoginCode> loginCodes = new HashMap<>();
+	/** Zeitpunkte der Fehlversuche der letzten Stunde, pro Adresse und über alle Adressen. */
+	private final Map<String, Deque<Instant>> failures = new HashMap<>();
+	private final Deque<Instant> globalFailures = new ArrayDeque<>();
+	/** Adressen mit einem Fehlversuch seit der letzten erfolgreichen Anmeldung. Sie bekommen nur 6-stellige Codes. */
+	private final Set<String> failedSinceLogin = new HashSet<>();
 
 	PartnerAuth(Clock clock) {
 		this.clock = clock;
@@ -73,13 +101,24 @@ public class PartnerAuth {
 		final String code;
 		final Instant expires;
 		final Instant sentAt;
+		final int maxAttempts;
 		int attempts;
 
-		LoginCode(String code, Instant sentAt, Instant expires) {
+		LoginCode(String code, Instant sentAt, Instant expires, int maxAttempts) {
 			this.code = code;
 			this.sentAt = sentAt;
 			this.expires = expires;
+			this.maxAttempts = maxAttempts;
 		}
+	}
+
+	enum LoginCodeCheck {
+		/** Code richtig */
+		OK,
+		/** Code falsch, zählt als Fehlversuch */
+		WRONG,
+		/** kein gültiger Code vorhanden oder Prüfung wegen zu vieler Fehlversuche gesperrt */
+		REJECTED
 	}
 
 	private String randomToken(int bytes) {
@@ -115,7 +154,9 @@ public class PartnerAuth {
 	// Einmal-Code per Mail
 
 	/**
-	 * Erzeugt einen 6-stelligen Einmal-Code. Pro Adresse wird höchstens alle 60 Sekunden ein neuer Code erzeugt.
+	 * Erzeugt einen Einmal-Code. 4-stellig, wenn die Adresse seit der letzten erfolgreichen Anmeldung keinen Fehlversuch
+	 * hatte und gerade keine auffällig vielen Fehlversuche über alle Adressen vorkommen, sonst 6-stellig. Pro Adresse wird
+	 * höchstens alle 60 Sekunden ein neuer Code erzeugt.
 	 *
 	 * @return der Code oder null, wenn gerade keiner erzeugt werden darf
 	 */
@@ -126,32 +167,71 @@ public class PartnerAuth {
 		if (existing != null && now.isBefore(existing.sentAt.plus(LOGIN_CODE_RESEND_DELAY))) {
 			return null;
 		}
-		String code = String.format("%06d", random.nextInt(1_000_000));
-		loginCodes.put(key, new LoginCode(code, now, now.plus(LOGIN_CODE_VALID)));
+		boolean shortCode = !failedSinceLogin.contains(key) && recent(globalFailures, now) < SHORT_CODE_GLOBAL_LIMIT;
+		String code = shortCode ? String.format("%04d", random.nextInt(10_000)) : String.format("%06d", random.nextInt(1_000_000));
+		loginCodes.put(key, new LoginCode(code, now, now.plus(LOGIN_CODE_VALID), shortCode ? MAX_ATTEMPTS_SHORT_CODE : MAX_ATTEMPTS));
 		return code;
 	}
 
 	/**
-	 * Prüft den Code. Nach fünf Fehlversuchen oder bei Erfolg ist der Code verbraucht.
-	 *
-	 * @return id des Tanzpartners oder null
+	 * Prüft den Code. Nach zu vielen Fehlversuchen oder bei Erfolg ist der Code verbraucht. Ist die Adresse oder die
+	 * ganze Anmeldung wegen zu vieler Fehlversuche gesperrt, wird der Code gar nicht verglichen.
 	 */
-	public synchronized Object verifyLoginCode(String email, String code) {
+	synchronized LoginCodeCheck checkLoginCode(String email, String code) {
 		String key = normalize(email);
 		LoginCode loginCode = loginCodes.get(key);
 		if (loginCode == null || code == null) {
-			return null;
+			return LoginCodeCheck.REJECTED;
 		}
 		Instant now = Instant.now(clock);
-		if (now.isAfter(loginCode.expires) || ++loginCode.attempts > MAX_ATTEMPTS) {
+		if (now.isAfter(loginCode.expires) || ++loginCode.attempts > loginCode.maxAttempts) {
 			loginCodes.remove(key);
-			return null;
+			return LoginCodeCheck.REJECTED;
+		}
+		if (recent(globalFailures, now) >= MAX_FAILURES_GLOBAL) {
+			LOG.warning("Login-Code für " + key + " nicht geprüft: zu viele Fehlversuche über alle Adressen");
+			return LoginCodeCheck.REJECTED;
+		}
+		Deque<Instant> addressFailures = failures.get(key);
+		if (addressFailures != null && recent(addressFailures, now) >= MAX_FAILURES_PER_ADDRESS) {
+			LOG.warning("Login-Code für " + key + " nicht geprüft: zu viele Fehlversuche für diese Adresse");
+			return LoginCodeCheck.REJECTED;
 		}
 		if (!loginCode.code.equals(code.trim())) {
-			return null;
+			addFailure(key, now);
+			return LoginCodeCheck.WRONG;
 		}
 		loginCodes.remove(key);
-		return findPartnerIdByEmail(key);
+		failedSinceLogin.remove(key);
+		return LoginCodeCheck.OK;
+	}
+
+	/**
+	 * @return id des Tanzpartners oder null
+	 */
+	public Object verifyLoginCode(String email, String code) {
+		return checkLoginCode(email, code) == LoginCodeCheck.OK ? findPartnerIdByEmail(normalize(email)) : null;
+	}
+
+	private void addFailure(String key, Instant now) {
+		globalFailures.addLast(now);
+		failedSinceLogin.add(key);
+		failures.computeIfAbsent(key, k -> new ArrayDeque<>()).addLast(now);
+		// Adressen ohne Fehlversuche in der letzten Stunde vergessen, damit die Map nicht wächst
+		failures.values().removeIf(deque -> recent(deque, now) == 0);
+	}
+
+	/**
+	 * Entfernt Einträge, die älter als eine Stunde sind.
+	 *
+	 * @return Anzahl Fehlversuche in der letzten Stunde
+	 */
+	private static int recent(Deque<Instant> deque, Instant now) {
+		Instant limit = now.minus(FAILURE_WINDOW);
+		while (!deque.isEmpty() && !deque.peekFirst().isAfter(limit)) {
+			deque.removeFirst();
+		}
+		return deque.size();
 	}
 
 	/**
