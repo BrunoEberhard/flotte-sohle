@@ -54,6 +54,7 @@ public class FlotteSohleThymeHandler extends ThymeHttpHandler {
 		List<DanceEvent> events = Backend.find(DanceEvent.class, FlotteSohleRepository.EventsQuery.instance);
 		request.put("eventsByDay", viewEvents(events));
 		putPartnerCounts(request, partnerTest);
+		putPartnerHint(request, partnerTest);
 		request.sendResponse(template);
 	}
 
@@ -64,6 +65,14 @@ public class FlotteSohleThymeHandler extends ThymeHttpHandler {
 			// keine Collections.emptyMap(): Thymeleaf (OGNL) darf deren Methoden nicht aufrufen
 			request.put("partnerCounts", new HashMap<String, Integer>());
 		}
+	}
+
+	/**
+	 * Nicht angemeldete Besucher der Testphase sehen im Header den Hinweis auf die Tanzpartner-Suche statt der
+	 * Einleitung. Nach dem Ausloggen ist die Session bereits gelöscht, daher hier neu bestimmen.
+	 */
+	private static void putPartnerHint(ThymeRequest request, boolean partnerTest) {
+		request.put("partnerHint", partnerTest && !PartnerPages.isLoggedIn(request));
 	}
 
 	@Override
@@ -107,6 +116,7 @@ public class FlotteSohleThymeHandler extends ThymeHttpHandler {
 					By.search(request.getParameter("query")).and(By.field(DanceEvent.$.date, FieldOperator.less, LocalDate.now().plusMonths(1))).order(DanceEvent.$.date));
 			request.put("eventsByDay", viewEvents(events));
 			putPartnerCounts(request, partnerTest);
+			putPartnerHint(request, partnerTest);
 			request.sendResponse("events.html");
 
 		} else if (StringUtils.equals(path, "/locations.html")) {

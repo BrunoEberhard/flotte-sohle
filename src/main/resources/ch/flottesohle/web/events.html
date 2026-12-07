@@ -106,7 +106,8 @@
 <body>
 	<div style="display: flex">
 		<span style="align-self: center;"><img src="/sohle_rot.png" width="48" height="32"></span>
-		<div style="flex-grow: 1; align-self: flex-end; padding-left: 0.5em;" th:text="#{EventsPage.header}">Introduction</div>
+		<div style="flex-grow: 1; align-self: flex-end; padding-left: 0.5em;" th:unless="${partnerHint}" th:text="#{EventsPage.header}">Introduction</div>
+		<div style="flex-grow: 1; align-self: flex-end; padding-left: 0.5em;" th:if="${partnerHint}"><a href="/partner.html" th:text="#{EventsPage.partnerHint}">Tanzpartner</a></div>
 	</div>
 
 	<div th:each="events : ${eventsByDay}">

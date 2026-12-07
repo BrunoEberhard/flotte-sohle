@@ -532,6 +532,10 @@ public class PartnerPages {
 		request.sendResponse(statusCode, "partner_message.html");
 	}
 
+	public static boolean isLoggedIn(ThymeRequest request) {
+		return currentPartnerId(request) != null;
+	}
+
 	private static Object currentPartnerId(ThymeRequest request) {
 		return PartnerAuth.instance.getSessionPartnerId(request.getCookies().get(PartnerAuth.SESSION_COOKIE));
 	}
