@@ -14,6 +14,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import ch.flottesohle.backend.partner.PartnerAuth.LoginCodeCheck;
+import ch.flottesohle.backend.partner.PartnerAuth.RegistrationMailPermission;
 
 public class PartnerAuthTest {
 
@@ -99,7 +100,12 @@ public class PartnerAuthTest {
 
 	@Test
 	public void sixDigitCodeIsDroppedAfterFiveWrongAttempts() {
-		String code = sixDigitCode("max@example.ch");
+		String code = auth.createLoginCode("max@example.ch");
+		assertEquals(LoginCodeCheck.WRONG, auth.checkLoginCode("max@example.ch", wrong(code)));
+		// Fehlversuch aus dem Limit pro Adresse fallen lassen, der nächste Code bleibt trotzdem 6-stellig
+		clock.advance(Duration.ofHours(1));
+		code = auth.createLoginCode("max@example.ch");
+		assertTrue(code.matches("\\d{6}"));
 		for (int i = 0; i < PartnerAuth.MAX_ATTEMPTS; i++) {
 			assertEquals(LoginCodeCheck.WRONG, auth.checkLoginCode("max@example.ch", wrong(code)));
 		}
@@ -148,28 +154,45 @@ public class PartnerAuthTest {
 	}
 
 	@Test
-	public void allCodesAreBlockedAfterTooManyFailuresOverAllAddresses() {
-		for (int i = 0; i < PartnerAuth.MAX_FAILURES_GLOBAL; i++) {
+	public void manyFailuresOverAllAddressesDoNotBlockOthers() {
+		for (int i = 0; i < 1000; i++) {
 			String email = "user" + i + "@example.ch";
 			String code = auth.createLoginCode(email);
 			assertEquals(LoginCodeCheck.WRONG, auth.checkLoginCode(email, wrong(code)));
+			clock.advance(Duration.ofSeconds(20));
 		}
 		String code = auth.createLoginCode("max@example.ch");
-		assertEquals(LoginCodeCheck.REJECTED, auth.checkLoginCode("max@example.ch", code));
-
-		clock.advance(Duration.ofHours(1));
-		code = auth.createLoginCode("max@example.ch");
+		assertTrue(code.matches("\\d{6}"));
 		assertEquals(LoginCodeCheck.OK, auth.checkLoginCode("max@example.ch", code));
 	}
 
-	/** Provoziert einen Fehlversuch, damit der nächste Code 6-stellig ist. */
-	private String sixDigitCode(String email) {
-		String code = auth.createLoginCode(email);
-		assertEquals(LoginCodeCheck.WRONG, auth.checkLoginCode(email, wrong(code)));
-		clock.advance(Duration.ofMinutes(1));
-		code = auth.createLoginCode(email);
-		assertTrue(code.matches("\\d{6}"));
-		return code;
+	@Test
+	public void loginMailsAreLimitedPerHour() {
+		for (int i = 0; i < PartnerAuth.MAX_LOGIN_MAILS; i++) {
+			assertNotNull(auth.createLoginCode("user" + i + "@example.ch"));
+		}
+		assertNull(auth.createLoginCode("max@example.ch"));
+		clock.advance(Duration.ofHours(1));
+		assertNotNull(auth.createLoginCode("max@example.ch"));
+	}
+
+	@Test
+	public void registrationMailOnlyEveryTenMinutesPerAddress() {
+		assertEquals(RegistrationMailPermission.SEND, auth.requestRegistrationMail("max@example.ch"));
+		assertEquals(RegistrationMailPermission.TOO_SOON, auth.requestRegistrationMail("Max@Example.ch"));
+		assertEquals(RegistrationMailPermission.SEND, auth.requestRegistrationMail("anna@example.ch"));
+		clock.advance(Duration.ofMinutes(10));
+		assertEquals(RegistrationMailPermission.SEND, auth.requestRegistrationMail("max@example.ch"));
+	}
+
+	@Test
+	public void registrationMailsAreLimitedPerHour() {
+		for (int i = 0; i < PartnerAuth.MAX_REGISTRATION_MAILS; i++) {
+			assertEquals(RegistrationMailPermission.SEND, auth.requestRegistrationMail("user" + i + "@example.ch"));
+		}
+		assertEquals(RegistrationMailPermission.LIMIT_REACHED, auth.requestRegistrationMail("max@example.ch"));
+		clock.advance(Duration.ofHours(1));
+		assertEquals(RegistrationMailPermission.SEND, auth.requestRegistrationMail("max@example.ch"));
 	}
 
 	/** Ein falscher Code gleicher Länge */

@@ -36,12 +36,18 @@ import ch.flottesohle.model.partner.DancePartnerSession;
  * {@value #MAX_ATTEMPTS_SHORT_CODE} Versuche. Danach gibt es nur noch 6-stellige Codes mit {@value #MAX_ATTEMPTS}
  * Versuchen.</li>
  * <li>Pro Adresse höchstens {@value #MAX_FAILURES_PER_ADDRESS} Fehlversuche pro Stunde, danach wird kein Code mehr
- * geprüft.</li>
+ * geprüft. Pro Adresse und Tag sind so höchstens 120 Versuche auf 6-stellige Codes möglich.</li>
  * <li>Über alle Adressen: ab {@value #SHORT_CODE_GLOBAL_LIMIT} Fehlversuchen pro Stunde gibt es für alle nur noch
- * 6-stellige Codes, ab {@value #MAX_FAILURES_GLOBAL} wird gar kein Code mehr geprüft, bis die Stunde vorbei ist.</li>
+ * 6-stellige Codes. Gesperrt wird global bewusst nicht, sonst könnte ein Angreifer mit ein paar eigenen Adressen die
+ * Anmeldung für alle blockieren.</li>
  * </ul>
- * Zusammen mit der Sperre von einer Minute zwischen zwei Codes sind so pro Adresse und Tag höchstens 240 Versuche auf
- * 6-stellige Codes möglich.
+ * Schutz gegen Fluten mit Anfragen (Mails an fremde Adressen, Wachsen von Datenbank und Speicher):
+ * <ul>
+ * <li>Höchstens {@value #MAX_LOGIN_MAILS} Login-Codes und {@value #MAX_REGISTRATION_MAILS} Registrierungs-Mails pro
+ * Stunde über alle Adressen, pro Adresse höchstens eine Registrierungs-Mail alle 10 Minuten.</li>
+ * <li>Abgelaufene Bestätigungslinks, Codes und Zähler werden laufend aufgeräumt.</li>
+ * </ul>
+ * Eine Flut von HTTP-Anfragen an sich muss vor der Applikation (Webserver) abgefangen werden.
  */
 public class PartnerAuth {
 
@@ -57,10 +63,13 @@ public class PartnerAuth {
 	public static final Duration REMEMBER_VALID = Duration.ofDays(90);
 	static final int MAX_ATTEMPTS = 5;
 	static final int MAX_ATTEMPTS_SHORT_CODE = 3;
-	private static final Duration FAILURE_WINDOW = Duration.ofHours(1);
-	static final int MAX_FAILURES_PER_ADDRESS = 10;
+	/** Zeitfenster für alle Limits */
+	private static final Duration WINDOW = Duration.ofHours(1);
+	static final int MAX_FAILURES_PER_ADDRESS = 5;
 	static final int SHORT_CODE_GLOBAL_LIMIT = 10;
-	static final int MAX_FAILURES_GLOBAL = 100;
+	static final int MAX_LOGIN_MAILS = 200;
+	static final int MAX_REGISTRATION_MAILS = 50;
+	private static final Duration REGISTRATION_RESEND_DELAY = Duration.ofMinutes(10);
 
 	public static final PartnerAuth instance = new PartnerAuth(Clock.systemDefaultZone());
 
@@ -74,6 +83,10 @@ public class PartnerAuth {
 	private final Deque<Instant> globalFailures = new ArrayDeque<>();
 	/** Adressen mit einem Fehlversuch seit der letzten erfolgreichen Anmeldung. Sie bekommen nur 6-stellige Codes. */
 	private final Set<String> failedSinceLogin = new HashSet<>();
+	/** Zeitpunkte der gesendeten Mails der letzten Stunde */
+	private final Deque<Instant> loginMails = new ArrayDeque<>();
+	private final Deque<Instant> registrationMails = new ArrayDeque<>();
+	private final Map<String, Instant> lastRegistrationMail = new HashMap<>();
 
 	PartnerAuth(Clock clock) {
 		this.clock = clock;
@@ -121,6 +134,15 @@ public class PartnerAuth {
 		REJECTED
 	}
 
+	public enum RegistrationMailPermission {
+		/** Mail darf gesendet werden, sie ist bereits gezählt */
+		SEND,
+		/** an diese Adresse ging vor kurzem schon eine Mail */
+		TOO_SOON,
+		/** zu viele Registrierungs-Mails über alle Adressen */
+		LIMIT_REACHED
+	}
+
 	private String randomToken(int bytes) {
 		byte[] data = new byte[bytes];
 		random.nextBytes(data);
@@ -133,9 +155,29 @@ public class PartnerAuth {
 	 * @return Token für den Bestätigungslink, gültig für 24 Stunden
 	 */
 	public synchronized String createConfirmation(Object partnerId) {
+		Instant now = Instant.now(clock);
+		confirmations.values().removeIf(confirmation -> !confirmation.isValid(now));
 		String token = randomToken(24);
-		confirmations.put(token, new Expiring<>(partnerId, Instant.now(clock).plus(CONFIRMATION_VALID)));
+		confirmations.put(token, new Expiring<>(partnerId, now.plus(CONFIRMATION_VALID)));
 		return token;
+	}
+
+	/**
+	 * Muss vor dem Speichern einer Registrierung aufgerufen werden. Bei {@link RegistrationMailPermission#SEND} ist die
+	 * Mail bereits gezählt.
+	 */
+	public synchronized RegistrationMailPermission requestRegistrationMail(String email) {
+		Instant now = Instant.now(clock);
+		String key = normalize(email);
+		lastRegistrationMail.values().removeIf(sent -> !now.isBefore(sent.plus(REGISTRATION_RESEND_DELAY)));
+		if (lastRegistrationMail.containsKey(key)) {
+			return RegistrationMailPermission.TOO_SOON;
+		}
+		if (!tryAdd(registrationMails, MAX_REGISTRATION_MAILS, now)) {
+			return RegistrationMailPermission.LIMIT_REACHED;
+		}
+		lastRegistrationMail.put(key, now);
+		return RegistrationMailPermission.SEND;
 	}
 
 	/**
@@ -156,7 +198,8 @@ public class PartnerAuth {
 	/**
 	 * Erzeugt einen Einmal-Code. 4-stellig, wenn die Adresse seit der letzten erfolgreichen Anmeldung keinen Fehlversuch
 	 * hatte und gerade keine auffällig vielen Fehlversuche über alle Adressen vorkommen, sonst 6-stellig. Pro Adresse wird
-	 * höchstens alle 60 Sekunden ein neuer Code erzeugt.
+	 * höchstens alle 60 Sekunden ein neuer Code erzeugt, über alle Adressen höchstens {@value #MAX_LOGIN_MAILS} pro
+	 * Stunde.
 	 *
 	 * @return der Code oder null, wenn gerade keiner erzeugt werden darf
 	 */
@@ -167,6 +210,10 @@ public class PartnerAuth {
 		if (existing != null && now.isBefore(existing.sentAt.plus(LOGIN_CODE_RESEND_DELAY))) {
 			return null;
 		}
+		if (!tryAdd(loginMails, MAX_LOGIN_MAILS, now)) {
+			return null;
+		}
+		loginCodes.values().removeIf(loginCode -> now.isAfter(loginCode.expires));
 		boolean shortCode = !failedSinceLogin.contains(key) && recent(globalFailures, now) < SHORT_CODE_GLOBAL_LIMIT;
 		String code = shortCode ? String.format("%04d", random.nextInt(10_000)) : String.format("%06d", random.nextInt(1_000_000));
 		loginCodes.put(key, new LoginCode(code, now, now.plus(LOGIN_CODE_VALID), shortCode ? MAX_ATTEMPTS_SHORT_CODE : MAX_ATTEMPTS));
@@ -174,8 +221,8 @@ public class PartnerAuth {
 	}
 
 	/**
-	 * Prüft den Code. Nach zu vielen Fehlversuchen oder bei Erfolg ist der Code verbraucht. Ist die Adresse oder die
-	 * ganze Anmeldung wegen zu vieler Fehlversuche gesperrt, wird der Code gar nicht verglichen.
+	 * Prüft den Code. Nach zu vielen Fehlversuchen oder bei Erfolg ist der Code verbraucht. Ist die Adresse wegen zu
+	 * vieler Fehlversuche gesperrt, wird der Code gar nicht verglichen.
 	 */
 	synchronized LoginCodeCheck checkLoginCode(String email, String code) {
 		String key = normalize(email);
@@ -188,13 +235,8 @@ public class PartnerAuth {
 			loginCodes.remove(key);
 			return LoginCodeCheck.REJECTED;
 		}
-		if (recent(globalFailures, now) >= MAX_FAILURES_GLOBAL) {
-			LOG.warning("Login-Code für " + key + " nicht geprüft: zu viele Fehlversuche über alle Adressen");
-			return LoginCodeCheck.REJECTED;
-		}
 		Deque<Instant> addressFailures = failures.get(key);
 		if (addressFailures != null && recent(addressFailures, now) >= MAX_FAILURES_PER_ADDRESS) {
-			LOG.warning("Login-Code für " + key + " nicht geprüft: zu viele Fehlversuche für diese Adresse");
 			return LoginCodeCheck.REJECTED;
 		}
 		if (!loginCode.code.equals(code.trim())) {
@@ -215,19 +257,42 @@ public class PartnerAuth {
 
 	private void addFailure(String key, Instant now) {
 		globalFailures.addLast(now);
+		if (recent(globalFailures, now) == SHORT_CODE_GLOBAL_LIMIT) {
+			LOG.warning("Viele falsche Login-Codes über alle Adressen, es gibt bis auf weiteres nur noch 6-stellige Codes");
+		}
 		failedSinceLogin.add(key);
-		failures.computeIfAbsent(key, k -> new ArrayDeque<>()).addLast(now);
+		Deque<Instant> addressFailures = failures.computeIfAbsent(key, k -> new ArrayDeque<>());
+		addressFailures.addLast(now);
+		if (addressFailures.size() == MAX_FAILURES_PER_ADDRESS) {
+			LOG.warning("Zu viele falsche Login-Codes für " + key + ", Adresse für eine Stunde gesperrt");
+		}
 		// Adressen ohne Fehlversuche in der letzten Stunde vergessen, damit die Map nicht wächst
 		failures.values().removeIf(deque -> recent(deque, now) == 0);
 	}
 
 	/**
+	 * Fügt einen Zeitpunkt hinzu, wenn das Limit für die letzte Stunde noch nicht erreicht ist.
+	 *
+	 * @return false, wenn das Limit erreicht ist
+	 */
+	private static boolean tryAdd(Deque<Instant> deque, int limit, Instant now) {
+		if (recent(deque, now) >= limit) {
+			return false;
+		}
+		deque.addLast(now);
+		if (deque.size() == limit) {
+			LOG.warning("Limit von " + limit + " Mails pro Stunde erreicht, bis auf weiteres werden keine solchen Mails mehr gesendet");
+		}
+		return true;
+	}
+
+	/**
 	 * Entfernt Einträge, die älter als eine Stunde sind.
 	 *
-	 * @return Anzahl Fehlversuche in der letzten Stunde
+	 * @return Anzahl Einträge in der letzten Stunde
 	 */
 	private static int recent(Deque<Instant> deque, Instant now) {
-		Instant limit = now.minus(FAILURE_WINDOW);
+		Instant limit = now.minus(WINDOW);
 		while (!deque.isEmpty() && !deque.peekFirst().isAfter(limit)) {
 			deque.removeFirst();
 		}
@@ -257,7 +322,7 @@ public class PartnerAuth {
 		}
 		String code = createLoginCode(email);
 		if (code == null) {
-			LOG.info("Login-Code für " + email + " nicht erneut gesendet (zu früh)");
+			LOG.fine("Login-Code für " + email + " nicht gesendet (zu früh oder Limit erreicht)");
 			return;
 		}
 		MailUtil.instance.sendText(email, null, "Flotte Sohle Login-Code",

@@ -8,6 +8,7 @@ import org.minimalj.repository.query.By;
 import org.minimalj.transaction.Transaction;
 
 import ch.flottesohle.backend.MailUtil;
+import ch.flottesohle.backend.partner.PartnerAuth.RegistrationMailPermission;
 import ch.flottesohle.model.partner.DancePartner;
 
 /**
@@ -16,6 +17,10 @@ import ch.flottesohle.model.partner.DancePartner;
  * Antwort ist bei gültigen Eingaben immer die gleiche Bestätigung, auch wenn die Adresse schon bestätigt ist. In dem
  * Fall geht eine Mail mit dem Hinweis auf den Login an die Adresse. So lässt sich nicht erraten, welche Adressen
  * registriert sind.
+ * <p>
+ * Pro Adresse geht höchstens alle 10 Minuten eine Mail raus, über alle Adressen gilt ein Limit pro Stunde (siehe
+ * {@link PartnerAuth#requestRegistrationMail(String)}). Ist dieses erreicht, wird auch nichts gespeichert, damit die
+ * Datenbank nicht mit unbestätigten Einträgen geflutet werden kann.
  */
 public class PartnerRegisterTransaction implements Transaction<String> {
 	private static final long serialVersionUID = 1L;
@@ -47,10 +52,20 @@ public class PartnerRegisterTransaction implements Transaction<String> {
 		partner.email = email;
 		partner.name = partner.name.trim();
 
+		RegistrationMailPermission permission = PartnerAuth.instance.requestRegistrationMail(email);
+		if (permission == RegistrationMailPermission.LIMIT_REACHED) {
+			LOG.warning("Registrierung für " + email + " abgelehnt, zu viele Registrierungen");
+			return "Im Moment sind zu viele Registrierungen im Gang. Bitte versuchen Sie es später nochmals.";
+		}
+		boolean sendMail = permission == RegistrationMailPermission.SEND;
+
 		List<DancePartner> existing = Backend.find(DancePartner.class, By.field(DancePartner.$.email, email));
 		if (!existing.isEmpty()) {
 			DancePartner registered = existing.get(0);
 			if (registered.lastVerified != null) {
+				if (!sendMail) {
+					return null;
+				}
 				MailUtil.instance.sendText(email, registered.name, "Flotte Sohle Tanzpartner",
 						"Diese Adresse ist bereits für die Tanzpartner-Suche registriert. Bitte melden Sie sich auf der Website an.\n\n" + baseUrl + "/partner/login");
 				return null;
@@ -64,7 +79,10 @@ public class PartnerRegisterTransaction implements Transaction<String> {
 			partner.lastVerified = null;
 			partner.id = Backend.insert(partner);
 		}
-		sendConfirmation(partner.id);
+		// Bei TOO_SOON sind die Daten aktualisiert, der Link aus der letzten Mail gilt weiterhin
+		if (sendMail) {
+			sendConfirmation(partner.id);
+		}
 		return null;
 	}
 
