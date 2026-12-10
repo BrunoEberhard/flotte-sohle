@@ -5,10 +5,10 @@ import java.io.InputStream;
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
-import org.junit.AfterClass;
-import org.junit.BeforeClass;
-import org.junit.Ignore;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.minimalj.application.Application;
 
 import ch.flottesohle.FlotteSohle;
@@ -16,18 +16,18 @@ import ch.flottesohle.backend.provider.DanceoramaCrawler;
 
 public class DanceoramaCrawlerTest {
 
-	@BeforeClass
+	@BeforeAll
 	public static void setupRepository() {
 		Application.setInstance(new FlotteSohle());
 	}
 
-	@AfterClass
+	@AfterAll
 	public static void afterClass() {
 		TestUtil.shutdown();
 	}
 	
 	@Test
-	@Ignore
+	@Disabled
 	public void test() throws IOException {
 		DanceoramaCrawler crawler = new DanceoramaCrawler();
 		InputStream s = getClass().getResourceAsStream("danceorama.html");

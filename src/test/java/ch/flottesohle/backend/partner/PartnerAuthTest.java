@@ -1,17 +1,17 @@
 package ch.flottesohle.backend.partner;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import ch.flottesohle.backend.partner.PartnerAuth.LoginCodeCheck;
 import ch.flottesohle.backend.partner.PartnerAuth.RegistrationMailPermission;
@@ -21,7 +21,7 @@ public class PartnerAuthTest {
 	private MutableClock clock;
 	private PartnerAuth auth;
 
-	@Before
+	@BeforeEach
 	public void setUp() {
 		clock = new MutableClock(Instant.parse("2026-11-27T10:00:00Z"));
 		auth = new PartnerAuth(clock);
