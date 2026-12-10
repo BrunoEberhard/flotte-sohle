@@ -1,12 +1,12 @@
 <div th:fragment="menu" class="partnerMenu">
-	<a class="action" href="/partner.html">Tanzpartner</a>
+	<a class="action" href="/partner.html" th:unless="${menuPath == '/partner.html' or menuPath == '/partner/login'}">Tanzpartner</a>
 	<th:block th:if="${loggedIn}">
-		<a class="action" href="/partner/messages">Nachrichten</a>
-		<a class="action" href="/partner/profile">Mein Profil</a>
-		<a class="action" href="/partner/events">Meine Anlässe</a>
+		<a class="action" href="/partner/messages" th:unless="${menuPath == '/partner/messages'}">Nachrichten</a>
+		<a class="action" href="/partner/profile" th:unless="${menuPath == '/partner/profile'}">Mein Profil</a>
+		<a class="action" href="/partner/events" th:unless="${menuPath == '/partner/events'}">Meine Anlässe</a>
 		<a class="action" href="/partner/logout">Abmelden</a>
 	</th:block>
 	<th:block th:unless="${loggedIn}">
-		<a class="action" href="/partner/login">Anmelden</a>
+		<a class="action" href="/partner/login" th:unless="${menuPath == '/partner/login'}">Anmelden</a>
 	</th:block>
 </div>

@@ -58,6 +58,8 @@ public class PartnerPages {
 		String action = request.getParameter("action");
 		// für das Untermenü auf jeder Seite
 		request.put("loggedIn", currentPartnerId(request) != null);
+		// der Eintrag der aktuellen Seite wird im Untermenü nicht angezeigt
+		request.put("menuPath", path);
 		if (path.equals("/partner.html")) {
 			list(request);
 		} else if (path.equals("/partner/register")) {
@@ -250,8 +252,11 @@ public class PartnerPages {
 		if (to != null) {
 			// Session wurde in dieser Anfrage gesetzt und ist noch nicht lesbar
 			request.put("loggedIn", true);
+			// Untermenü wie auf der angezeigten Seite, nicht wie auf dem Login
+			request.put("menuPath", "/partner/message/new");
 			showCompose(request, to, "", "", null);
 		} else {
+			request.put("menuPath", "/partner/messages");
 			showInbox(request, partnerId, null);
 		}
 	}
@@ -456,19 +461,23 @@ public class PartnerPages {
 			message(request, 200, "Nachricht nicht gefunden.");
 			return;
 		}
-		String info = null;
 		String error = null;
 		if ("reply".equals(action)) {
 			Object otherId = sameId(message.sender, me) ? message.recipient.id : message.sender.id;
 			String subject = message.subject.startsWith("Re: ") ? message.subject : "Re: " + message.subject;
 			error = Backend.execute(new SendDancePartnerMessageTransaction(me, otherId, subject, request.getParameter("text"), message.id, baseUrl()));
 			if (error == null) {
-				info = "Antwort gesendet.";
+				// nach dem Antworten direkt zurück zu den Nachrichten.
+				// TODO: besser mit Weiterleitung (303 auf /partner/messages), damit Neu laden die Antwort nicht nochmals
+				// sendet. ThymeRequest kann (noch) nicht umleiten, dafür bräuchte es ThymeRequest.sendRedirect in
+				// Minimal-J (ext/thymeleaf). Alternative ohne Framework: history.replaceState im Browser.
+				request.put("menuPath", "/partner/messages");
+				showInbox(request, me, "Antwort gesendet.");
+				return;
 			}
 		}
 		Backend.execute(new MarkDancePartnerMessageReadTransaction(message.id, me));
 		request.put("thread", messageView(message, me));
-		request.put("info", info);
 		request.put("error", error);
 		request.sendResponse("partner_thread.html");
 	}
