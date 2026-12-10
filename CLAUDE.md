@@ -48,7 +48,8 @@ ist immer die nächste geplante, z.B. nach `1.8.1` kommt `1.8.2-SNAPSHOT` oder `
 
 ## Tests
 
-Tests stehen unter `src/test/java` (JUnit 4). Crawler-Tests (`backend/provider/*CrawlerTest`) lesen die Websites der
+Tests stehen unter `src/test/java` (JUnit 5). Die öffentlichen HTML-Seiten werden mit HtmlUnit gegen die im Dev-Modus
+gestartete Anwendung getestet (Beispiel: `PartnerMenuTest`). Crawler-Tests (`backend/provider/*CrawlerTest`) lesen die Websites der
 Veranstalter; sie können bei Änderungen dort fehlschlagen, ohne dass der Code falsch ist.
 
 ## Projektstruktur
