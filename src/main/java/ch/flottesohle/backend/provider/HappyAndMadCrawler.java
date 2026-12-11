@@ -55,13 +55,12 @@ public class HappyAndMadCrawler extends DanceEventProvider {
 				Node node = element;
 				List<String> strings = new ArrayList<>();
 				while (node != null) {
-					if (node instanceof TextNode) {
-						String s = ((TextNode) node).text();
+					if (node instanceof TextNode textNode) {
+						String s = textNode.text();
 						if (!StringUtils.isBlank(s)) {
 							strings.add(s);
 						}
-					} else if (node instanceof Element) {
-						Element e = (Element) node;
+					} else if (node instanceof Element e) {
 						String s = e.text();
 						if (!StringUtils.isBlank(s)) {
 							strings.add(s);

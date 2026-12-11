@@ -36,8 +36,8 @@ public class FlotteSohleRepository extends SqlRepository {
 			return (T) eventCache.get(id);
 		}
 		T result = super.read(clazz, id);
-		if (result instanceof DanceEvent) {
-			eventCache.put(id, (DanceEvent) result);
+		if (result instanceof DanceEvent event) {
+			eventCache.put(id, event);
 		}
 		return result;
 	}
