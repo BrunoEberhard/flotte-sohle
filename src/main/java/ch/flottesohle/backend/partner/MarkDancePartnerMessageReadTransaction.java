@@ -10,16 +10,7 @@ import ch.flottesohle.model.partner.DancePartnerMessage;
 /**
  * Markiert eine empfangene Nachricht als gelesen. Wirkt nur, wenn der Tanzpartner tatsächlich der Empfänger ist.
  */
-public class MarkDancePartnerMessageReadTransaction implements Transaction<Void> {
-	private static final long serialVersionUID = 1L;
-
-	private final Object messageId;
-	private final Object partnerId;
-
-	public MarkDancePartnerMessageReadTransaction(Object messageId, Object partnerId) {
-		this.messageId = messageId;
-		this.partnerId = partnerId;
-	}
+public record MarkDancePartnerMessageReadTransaction(Object messageId, Object partnerId) implements Transaction<Void> {
 
 	@Override
 	public Void execute() {

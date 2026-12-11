@@ -9,14 +9,7 @@ import org.minimalj.transaction.Transaction;
 
 import ch.flottesohle.model.DanceEvent;
 
-public class EventsDeleteTransaction implements Transaction<Integer> {
-	private static final long serialVersionUID = 1L;
-
-	private final LocalDate date;
-
-	public EventsDeleteTransaction(LocalDate localDate) {
-		this.date = localDate;
-	}
+public record EventsDeleteTransaction(LocalDate date) implements Transaction<Integer> {
 
 	@Override
 	public Integer execute() {

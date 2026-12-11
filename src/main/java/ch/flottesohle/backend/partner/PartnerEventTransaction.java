@@ -13,24 +13,12 @@ import ch.flottesohle.model.partner.DancePartner.DancePartnerEvent.DancePartnerE
 /**
  * Trägt einen Anlass beim angemeldeten Tanzpartner ein oder entfernt ihn. Ist der Anlass schon eingetragen, wird nur
  * der Typ ersetzt. Eintragen lassen sich nur Anlässe, die noch nicht vorbei sind.
+ *
+ * @param partnerId    id des angemeldeten Tanzpartners (aus der Session, nie aus dem Formular)
+ * @param danceEventId id des Anlasses
+ * @param type         suche Partner / bin dabei, null zum Entfernen
  */
-public class PartnerEventTransaction implements Transaction<String> {
-	private static final long serialVersionUID = 1L;
-
-	private final Object partnerId;
-	private final Object danceEventId;
-	private final DancePartnerEventType type;
-
-	/**
-	 * @param partnerId    id des angemeldeten Tanzpartners (aus der Session, nie aus dem Formular)
-	 * @param danceEventId id des Anlasses
-	 * @param type         suche Partner / bin dabei, null zum Entfernen
-	 */
-	public PartnerEventTransaction(Object partnerId, Object danceEventId, DancePartnerEventType type) {
-		this.partnerId = partnerId;
-		this.danceEventId = danceEventId;
-		this.type = type;
-	}
+public record PartnerEventTransaction(Object partnerId, Object danceEventId, DancePartnerEventType type) implements Transaction<String> {
 
 	/**
 	 * @return null wenn erfolgreich, sonst eine Fehlermeldung

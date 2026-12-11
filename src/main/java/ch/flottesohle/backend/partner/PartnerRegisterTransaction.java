@@ -21,23 +21,13 @@ import ch.flottesohle.model.partner.DancePartner;
  * Pro Adresse geht höchstens alle 10 Minuten eine Mail raus, über alle Adressen gilt ein Limit pro Stunde (siehe
  * {@link PartnerAuth#requestRegistrationMail(String)}). Ist dieses erreicht, wird auch nichts gespeichert, damit die
  * Datenbank nicht mit unbestätigten Einträgen geflutet werden kann.
+ *
+ * @param partner Formulardaten (ohne id, lastVerified, Events)
+ * @param baseUrl Adresse der Website, z.B. https://www.flottesohle.ch, für den Bestätigungslink
  */
-public class PartnerRegisterTransaction implements Transaction<String> {
-	private static final long serialVersionUID = 1L;
+public record PartnerRegisterTransaction(DancePartner partner, String baseUrl) implements Transaction<String> {
 
 	private static final Logger LOG = Logger.getLogger(PartnerRegisterTransaction.class.getName());
-
-	private final DancePartner partner;
-	private final String baseUrl;
-
-	/**
-	 * @param partner Formulardaten (ohne id, lastVerified, Events)
-	 * @param baseUrl Adresse der Website, z.B. https://www.flottesohle.ch, für den Bestätigungslink
-	 */
-	public PartnerRegisterTransaction(DancePartner partner, String baseUrl) {
-		this.partner = partner;
-		this.baseUrl = baseUrl;
-	}
 
 	/**
 	 * @return null wenn erfolgreich, sonst eine Fehlermeldung für den Benutzer

@@ -9,22 +9,12 @@ import ch.flottesohle.model.partner.DancePartner.DancePartnerInterest;
 /**
  * Speichert die Angaben eines angemeldeten Tanzpartners. Die E-Mail-Adresse ist nicht änderbar. Anlässe werden mit
  * {@link PartnerEventTransaction} einzeln eingetragen.
+ *
+ * @param partnerId id des angemeldeten Tanzpartners (aus der Session, nie aus dem Formular)
+ * @param data      geänderte Felder (name, gender, leader, follower, country, zip, birthYear, level, interests,
+ *                  sendNotifications)
  */
-public class PartnerUpdateTransaction implements Transaction<String> {
-	private static final long serialVersionUID = 1L;
-
-	private final Object partnerId;
-	private final DancePartner data;
-
-	/**
-	 * @param partnerId id des angemeldeten Tanzpartners (aus der Session, nie aus dem Formular)
-	 * @param data      geänderte Felder (name, gender, leader, follower, country, zip, birthYear, level, interests,
-	 *                  sendNotifications)
-	 */
-	public PartnerUpdateTransaction(Object partnerId, DancePartner data) {
-		this.partnerId = partnerId;
-		this.data = data;
-	}
+public record PartnerUpdateTransaction(Object partnerId, DancePartner data) implements Transaction<String> {
 
 	/**
 	 * @return null wenn erfolgreich, sonst eine Fehlermeldung

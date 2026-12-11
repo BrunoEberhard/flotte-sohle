@@ -12,14 +12,7 @@ import ch.flottesohle.model.partner.DancePartner;
  *
  * @return id des bestätigten Tanzpartners, null wenn der Token ungültig oder abgelaufen ist
  */
-public class PartnerConfirmTransaction implements Transaction<Object> {
-	private static final long serialVersionUID = 1L;
-
-	private final String token;
-
-	public PartnerConfirmTransaction(String token) {
-		this.token = token;
-	}
+public record PartnerConfirmTransaction(String token) implements Transaction<Object> {
 
 	@Override
 	public Object execute() {

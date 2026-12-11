@@ -15,14 +15,7 @@ import ch.flottesohle.model.partner.DancePartnerMessage;
 /**
  * Löscht das Profil eines Tanzpartners samt seiner Nachrichten und meldet alle seine Sessions ab.
  */
-public class PartnerDeleteTransaction implements Transaction<Void> {
-	private static final long serialVersionUID = 1L;
-
-	private final Object partnerId;
-
-	public PartnerDeleteTransaction(Object partnerId) {
-		this.partnerId = partnerId;
-	}
+public record PartnerDeleteTransaction(Object partnerId) implements Transaction<Void> {
 
 	@Override
 	public Void execute() {
