@@ -54,30 +54,31 @@ public class PilatusKellerRule extends DanceEventProvider {
 				danceEvent.until = LocalTime.of(0, 30);
 			}
 			switch (date.getDayOfWeek()) {
-			case WEDNESDAY:
+			case WEDNESDAY -> {
 				danceEvent.line = "Oldies, Schlager";
 				danceEvent.description = "Oldies, Schlager, Standards mit angenehm Platz zum \"richtig\" Tanzen.";
-				break;
-			case THURSDAY:
+			}
+			case THURSDAY -> {
 				danceEvent.line = "Rosenabend";
 				danceEvent.description = "Rosenabend, bei jeder Runde eine Rose für die Damen.";
-				break;
-			case FRIDAY:
+			}
+			case FRIDAY -> {
 				danceEvent.line = "Happy Weekend";
 				danceEvent.description = "Happy Weekend";
-				break;
-			case SATURDAY:
+			}
+			case SATURDAY -> {
 				danceEvent.description = "Tanzparty mit Live Band, angenehme und beschwingte Stimmung.";
 				danceEvent.tags.add(EventTag.LiveBand);
-				break;
-			case SUNDAY:
+			}
+			case SUNDAY -> {
 				danceEvent.line = "Spaghetti-Plausch";
 				danceEvent.description = "Der berühmte Spaghetti-Plausch und Tanz zu Live Musik.";
 				danceEvent.tags.add(EventTag.LiveBand);
 				danceEvent.tags.add(EventTag.Food);
-				break;
-			default:
-				break;
+			}
+			default -> {
+				// an den übrigen Tagen keine besonderen Angaben
+			}
 			}
 			danceEvent.location = location;
 

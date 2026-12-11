@@ -725,18 +725,12 @@ public class PartnerPages {
 	}
 
 	private static String levelLabel(DancePartnerLevel level) {
-		switch (level) {
-		case beginner:
-			return "Anfänger";
-		case intermediate:
-			return "Mittel";
-		case good:
-			return "Gut";
-		case veryGood:
-			return "Sehr gut";
-		default:
-			return level.name();
-		}
+		return switch (level) {
+		case beginner -> "Anfänger";
+		case intermediate -> "Mittel";
+		case good -> "Gut";
+		case veryGood -> "Sehr gut";
+		};
 	}
 
 	private static List<Option> interestOptions(Collection<DancePartnerInterest> selected) {
@@ -748,18 +742,12 @@ public class PartnerPages {
 	}
 
 	private static String interestLabel(DancePartnerInterest interest) {
-		switch (interest) {
-		case events:
-			return "Anlässe";
-		case courses:
-			return "Kurse";
-		case balls:
-			return "Bälle";
-		case competition:
-			return "Turniertanz";
-		default:
-			return interest.name();
-		}
+		return switch (interest) {
+		case events -> "Anlässe";
+		case courses -> "Kurse";
+		case balls -> "Bälle";
+		case competition -> "Turniertanz";
+		};
 	}
 
 	// Anzeige
@@ -828,18 +816,12 @@ public class PartnerPages {
 			if (level == null) {
 				return female ? "Tänzerin" : "Tänzer";
 			}
-			switch (level) {
-			case beginner:
-				return female ? "Tänzerin (Beginnerin)" : "Tänzer (Beginner)";
-			case intermediate:
-				return female ? "Tänzerin (Mittelstufe)" : "Tänzer (Mittelstufe)";
-			case good:
-				return female ? "Gute Tänzerin" : "Guter Tänzer";
-			case veryGood:
-				return female ? "Sehr gute Tänzerin" : "Sehr guter Tänzer";
-			default:
-				return level.name();
-			}
+			return switch (level) {
+			case beginner -> female ? "Tänzerin (Beginnerin)" : "Tänzer (Beginner)";
+			case intermediate -> female ? "Tänzerin (Mittelstufe)" : "Tänzer (Mittelstufe)";
+			case good -> female ? "Gute Tänzerin" : "Guter Tänzer";
+			case veryGood -> female ? "Sehr gute Tänzerin" : "Sehr guter Tänzer";
+			};
 		}
 
 		/**
