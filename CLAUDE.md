@@ -1,7 +1,7 @@
 # Flotte Sohle
 
 Liste der Tanzveranstaltungen in der Region. Ein Crawler liest die Websites der Locations, Administratoren können Termine
-manuell korrigieren. Java 11, Maven, Minimal-J Framework. Gleichzeitig Beispielanwendung für Minimal-J, siehe
+manuell korrigieren. Java 17, Maven, Minimal-J Framework. Gleichzeitig Beispielanwendung für Minimal-J, siehe
 `doc/dev_guide.adoc`.
 
 ## Build & Start
