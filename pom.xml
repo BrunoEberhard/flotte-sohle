@@ -132,18 +132,16 @@
 		    <artifactId>postgresql</artifactId>
 		    <version>42.7.2</version>
 		</dependency>
-		<!-- JUnit 6 braucht Java 17, das Projekt ist noch auf Java 11 -->
 		<dependency>
 			<groupId>org.junit.jupiter</groupId>
 			<artifactId>junit-jupiter</artifactId>
-			<version>5.14.5</version>
+			<version>6.1.3</version>
 			<scope>test</scope>
 		</dependency>
-		<!-- HtmlUnit 5.x braucht Java 17, 4.x ist die letzte Version für Java 11 -->
 		<dependency>
 			<groupId>org.htmlunit</groupId>
 			<artifactId>htmlunit</artifactId>
-			<version>4.21.0</version>
+			<version>5.9.0</version>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
