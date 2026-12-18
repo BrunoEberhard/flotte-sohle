@@ -6,11 +6,11 @@ import org.minimalj.backend.Backend;
 import org.minimalj.frontend.editor.Editor.NewObjectEditor;
 import org.minimalj.frontend.form.Form;
 import org.minimalj.model.Keys;
-import org.minimalj.model.validation.InvalidValues;
 import org.minimalj.repository.query.By;
 import org.minimalj.repository.query.FieldOperator;
 import org.minimalj.transaction.Role;
 
+import ch.flottesohle.backend.EventsDeleteTransaction;
 import ch.flottesohle.frontend.EventHousekeepingAction.EventHousekeepingViewModel;
 import ch.flottesohle.model.DanceEvent;
 
@@ -45,7 +45,7 @@ public class EventHousekeepingAction extends NewObjectEditor<EventHousekeepingVi
 
 	@Override
 	protected EventHousekeepingViewModel save(EventHousekeepingViewModel selected) {
-		Backend.delete(DanceEvent.class, By.field(DanceEvent.$.date, FieldOperator.lessOrEqual, selected.date));
+		Backend.execute(new EventsDeleteTransaction(selected.date));
 		return null;
 	}
 
