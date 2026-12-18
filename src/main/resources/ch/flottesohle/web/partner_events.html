@@ -22,7 +22,7 @@
 		</li>
 	</ul>
 
-	<p th:unless="${#lists.isEmpty(eventOptions)}">Hier können Sie sich für einen Anlass eintragen.</p>
+	<p th:unless="${#lists.isEmpty(eventOptions)}">Hier können Sie sich für einen Anlass eintragen. Auf der Startseite wird dann agnezeigt, dass sich jemand für den Anlass eingetragen hat, oder dass jemand einen Tanzpartner sucht.</p>
 
 	<form method="post" action="/partner/events" th:unless="${#lists.isEmpty(eventOptions)}">
 		<input type="hidden" name="action" value="add" />
