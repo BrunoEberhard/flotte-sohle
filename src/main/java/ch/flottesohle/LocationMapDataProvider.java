@@ -16,6 +16,7 @@ import org.minimalj.backend.Backend;
 import org.minimalj.frontend.impl.json.JsonReader;
 import org.minimalj.frontend.impl.json.JsonWriter;
 import org.minimalj.repository.query.By;
+import org.minimalj.util.StringUtils;
 
 import ch.flottesohle.model.Location;
 
@@ -52,6 +53,9 @@ public class LocationMapDataProvider {
 	}
 
 	private Location getPosition(Location location) {
+		if (StringUtils.isEmpty(location.city)) {
+			return null;
+		}
 		try {
 			StringBuilder s = new StringBuilder("https://nominatim.openstreetmap.org/");
 			s.append("?country=").append(URLEncoder.encode(location.country, "UTF-8"));
