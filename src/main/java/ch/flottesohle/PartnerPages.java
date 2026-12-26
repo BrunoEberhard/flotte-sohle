@@ -771,7 +771,7 @@ public class PartnerPages {
 	 */
 	public static class PartnerView {
 		public String id, name, interests;
-		/** Für die Liste: z.B. "Gute Tänzerin, Jahrgang 1990, auch als Leader" */
+		/** Für die Liste: z.B. "Tänzer für Anlässe, Turniertanz, Jahrgang 1990, auch als Leader" bzw. "Tänzerin, Jahrgang 1980" */
 		public String description;
 		/** Für die Seite eines Anlasses, ohne Jahrgang: z.B. "Gute Tänzerin, auch als Leader" */
 		public String shortDescription;
@@ -786,6 +786,23 @@ public class PartnerPages {
 			view.shortDescription = shortDescription(partner);
 			view.searching = eventSentence(partner, DancePartnerEventType.searchPartner);
 			view.attending = eventSentence(partner, DancePartnerEventType.beThere);
+			return view;
+		}
+
+		private static String description(DancePartner partner) {
+			boolean female = partner.gender == DancePartnerGender.female;
+			StringBuilder s = new StringBuilder(genderDescription(female));
+			String interests = interestText(partner);
+			if (!interests.isEmpty()) {
+				s.append(" für ").append(interests);
+			}
+			if (partner.birthYear != null) {
+				s.append(", Jahrgang ").append(partner.birthYear);
+			}
+			return s.append(roleSuffix(partner)).toString();
+		}
+
+		private static String interestText(DancePartner partner) {
 			StringBuilder interestText = new StringBuilder();
 			for (DancePartnerInterest interest : partner.interests) {
 				if (interestText.length() > 0) {
@@ -793,17 +810,7 @@ public class PartnerPages {
 				}
 				interestText.append(interestLabel(interest));
 			}
-			view.interests = interestText.toString();
-			return view;
-		}
-
-		private static String description(DancePartner partner) {
-			boolean female = partner.gender == DancePartnerGender.female;
-			StringBuilder s = new StringBuilder(genderDescription(female));
-			if (partner.birthYear != null) {
-				s.append(", Jahrgang ").append(partner.birthYear);
-			}
-			return s.append(roleSuffix(partner)).toString();
+			return interestText.toString();
 		}
 
 		private static String shortDescription(DancePartner partner) {
