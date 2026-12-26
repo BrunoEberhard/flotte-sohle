@@ -62,8 +62,8 @@ public class DancePartner {
 		beginner, intermediate, good, veryGood;
 	}
 	
-	@NotEmpty
-	public DancePartnerLevel level;
+	@Comment("Niveau pro Tanzstil. Freiwillig, nicht jeder Tänzer tanzt jeden Stil.")
+	public DancePartnerLevel levelDisco, levelStandard, levelSalsa, levelTango, levelWcs, levelKizomba;
 	
 	@Comment("Wann hat der Tänzer das letzte Mal seine Email oder Telefonnummer bestätigt")
 	public LocalDateTime lastVerified;
@@ -115,7 +115,7 @@ public class DancePartner {
 		if (zip != null && !zip.matches("\\d{1,5}")) {
 			return "Die Postleitzahl darf nur aus höchstens 5 Ziffern bestehen.";
 		}
-		if (gender == null || level == null || leader == null || follower == null) {
+		if (gender == null || leader == null || follower == null) {
 			return "Bitte füllen Sie alle Pflichtfelder aus.";
 		}
 		if (!leader && !follower) {

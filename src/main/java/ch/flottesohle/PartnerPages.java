@@ -186,7 +186,12 @@ public class PartnerPages {
 	private static void putFields(ThymeRequest request, DancePartner partner) {
 		request.put("partner", partner);
 		request.put("genders", genderOptions(partner.gender));
-		request.put("levels", levelOptions(partner.level));
+		request.put("levelsDisco", levelOptions(partner.levelDisco));
+		request.put("levelsStandard", levelOptions(partner.levelStandard));
+		request.put("levelsSalsa", levelOptions(partner.levelSalsa));
+		request.put("levelsTango", levelOptions(partner.levelTango));
+		request.put("levelsWcs", levelOptions(partner.levelWcs));
+		request.put("levelsKizomba", levelOptions(partner.levelKizomba));
 		request.put("interests", interestOptions(partner.interests));
 		request.put("countries", countryOptions(partner.country));
 		request.put("currentYear", LocalDate.now().getYear());
@@ -592,7 +597,12 @@ public class PartnerPages {
 		partner.country = StringUtils.isEmpty(request.getParameter("country")) ? null : request.getParameter("country");
 		partner.zip = StringUtils.isEmpty(request.getParameter("zip")) ? null : request.getParameter("zip").trim();
 		partner.gender = enumValue(DancePartnerGender.class, request.getParameter("gender"));
-		partner.level = enumValue(DancePartnerLevel.class, request.getParameter("level"));
+		partner.levelDisco = enumValue(DancePartnerLevel.class, request.getParameter("levelDisco"));
+		partner.levelStandard = enumValue(DancePartnerLevel.class, request.getParameter("levelStandard"));
+		partner.levelSalsa = enumValue(DancePartnerLevel.class, request.getParameter("levelSalsa"));
+		partner.levelTango = enumValue(DancePartnerLevel.class, request.getParameter("levelTango"));
+		partner.levelWcs = enumValue(DancePartnerLevel.class, request.getParameter("levelWcs"));
+		partner.levelKizomba = enumValue(DancePartnerLevel.class, request.getParameter("levelKizomba"));
 		partner.leader = request.getParameter("leader") != null;
 		partner.follower = request.getParameter("follower") != null;
 		partner.sendNotifications = request.getParameter("sendNotifications") != null;
@@ -716,8 +726,12 @@ public class PartnerPages {
 		return options;
 	}
 
+	/**
+	 * Optional: die erste Option ist leer (kein Niveau angegeben).
+	 */
 	private static List<Option> levelOptions(DancePartnerLevel selected) {
 		List<Option> options = new ArrayList<>();
+		options.add(new Option("", "–", selected == null));
 		for (DancePartnerLevel level : DancePartnerLevel.values()) {
 			options.add(new Option(level.name(), levelLabel(level), level == selected));
 		}
@@ -785,7 +799,7 @@ public class PartnerPages {
 
 		private static String description(DancePartner partner) {
 			boolean female = partner.gender == DancePartnerGender.female;
-			StringBuilder s = new StringBuilder(levelDescription(partner.level, female));
+			StringBuilder s = new StringBuilder(genderDescription(female));
 			if (partner.birthYear != null) {
 				s.append(", Jahrgang ").append(partner.birthYear);
 			}
@@ -794,7 +808,7 @@ public class PartnerPages {
 
 		private static String shortDescription(DancePartner partner) {
 			boolean female = partner.gender == DancePartnerGender.female;
-			return levelDescription(partner.level, female) + roleSuffix(partner);
+			return genderDescription(female) + roleSuffix(partner);
 		}
 
 		/**
@@ -812,16 +826,11 @@ public class PartnerPages {
 			return "";
 		}
 
-		private static String levelDescription(DancePartnerLevel level, boolean female) {
-			if (level == null) {
-				return female ? "Tänzerin" : "Tänzer";
-			}
-			return switch (level) {
-			case beginner -> female ? "Tänzerin (Beginnerin)" : "Tänzer (Beginner)";
-			case intermediate -> female ? "Tänzerin (Mittelstufe)" : "Tänzer (Mittelstufe)";
-			case good -> female ? "Gute Tänzerin" : "Guter Tänzer";
-			case veryGood -> female ? "Sehr gute Tänzerin" : "Sehr guter Tänzer";
-			};
+		/**
+		 * Das Niveau wird in der Übersicht bewusst nicht angezeigt, es ist pro Tanzstil angegeben.
+		 */
+		private static String genderDescription(boolean female) {
+			return female ? "Tänzerin" : "Tänzer";
 		}
 
 		/**

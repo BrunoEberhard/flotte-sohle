@@ -1,19 +1,23 @@
 package ch.flottesohle.backend;
 
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Logger;
 
 import org.minimalj.model.Model;
 import org.minimalj.repository.query.By;
 import org.minimalj.repository.query.Criteria;
 import org.minimalj.repository.query.FieldOperator;
 import org.minimalj.repository.query.Query;
+import org.minimalj.repository.sql.SchemaPreparation;
 import org.minimalj.repository.sql.SqlRepository;
 
 import ch.flottesohle.model.DanceEvent;
 import ch.flottesohle.model.EventStatus;
+import ch.flottesohle.model.partner.DancePartner;
 
 /**
  * Hält einen kleinen Cache für die DanceEvent, damit die nicht für jeden
@@ -22,12 +26,38 @@ import ch.flottesohle.model.EventStatus;
  */
 public class FlotteSohleRepository extends SqlRepository {
 
+	private static final Logger LOG = Logger.getLogger(FlotteSohleRepository.class.getName());
+
 	private final Map<Object, DanceEvent> eventCache = new HashMap<>(1000);
 	private List<DanceEvent> events;
 	private long lastLoad = Long.MIN_VALUE;
 
 	public FlotteSohleRepository(Model model) {
 		super(model);
+	}
+
+	/**
+	 * Migration: Das Niveau ist seit der Aufteilung pro Tanzstil in DancePartner (levelDisco, levelStandard, ...)
+	 * gespeichert. Die alte Spalte <code>level</code> wird entfernt, falls sie noch existiert. Nur im Update-Modus,
+	 * bei neuer Datenbank gibt es sie nicht.
+	 */
+	@Override
+	protected void beforeSchemaPreparation(SchemaPreparation schemaPreparation) throws SQLException {
+		super.beforeSchemaPreparation(schemaPreparation);
+		if (schemaPreparation == SchemaPreparation.update) {
+			dropObsoleteDancePartnerLevelColumn();
+		}
+	}
+
+	private void dropObsoleteDancePartnerLevelColumn() {
+		String table = name(DancePartner.class);
+		if (!existsTable(table)) {
+			// Tabelle wird erst im Schema-Abgleich angelegt, dort existiert die Spalte nicht
+			return;
+		}
+		LOG.info("Entferne veraltete Spalte " + table + ".level");
+		// IF EXISTS: Spalte fehlt bereits, z.B. nach einem früheren Lauf
+		execute("ALTER TABLE " + table + " DROP COLUMN IF EXISTS level");
 	}
 
 	@SuppressWarnings("unchecked")

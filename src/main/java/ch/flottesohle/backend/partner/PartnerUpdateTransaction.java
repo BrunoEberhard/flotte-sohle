@@ -11,7 +11,8 @@ import ch.flottesohle.model.partner.DancePartner.DancePartnerInterest;
  * {@link PartnerEventTransaction} einzeln eingetragen.
  *
  * @param partnerId id des angemeldeten Tanzpartners (aus der Session, nie aus dem Formular)
- * @param data      geänderte Felder (name, gender, leader, follower, country, zip, birthYear, level, interests,
+ * @param data      geänderte Felder (name, gender, leader, follower, country, zip, birthYear, levelDisco, levelStandard,
+ *                  levelSalsa, levelTango, levelWcs, levelKizomba, interests,
  *                  sendNotifications)
  */
 public record PartnerUpdateTransaction(Object partnerId, DancePartner data) implements Transaction<String> {
@@ -36,7 +37,12 @@ public record PartnerUpdateTransaction(Object partnerId, DancePartner data) impl
 		partner.country = data.country;
 		partner.zip = data.zip;
 		partner.birthYear = data.birthYear;
-		partner.level = data.level;
+		partner.levelDisco = data.levelDisco;
+		partner.levelStandard = data.levelStandard;
+		partner.levelSalsa = data.levelSalsa;
+		partner.levelTango = data.levelTango;
+		partner.levelWcs = data.levelWcs;
+		partner.levelKizomba = data.levelKizomba;
 		partner.sendNotifications = data.sendNotifications;
 
 		partner.interests.clear();

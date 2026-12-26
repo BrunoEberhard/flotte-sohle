@@ -74,7 +74,8 @@ public class DemoDataTransaction implements Transaction<Void> {
 		partner.leader = leader;
 		partner.follower = follower;
 		partner.birthYear = birthYear;
-		partner.level = level;
+		partner.levelStandard = level;
+		partner.levelSalsa = level;
 		partner.country = country;
 		partner.zip = zip;
 		partner.lastVerified = LocalDateTime.now();
