@@ -3,7 +3,9 @@ package ch.flottesohle;
 import java.io.InputStreamReader;
 import java.math.BigDecimal;
 import java.net.URL;
+import java.net.URLConnection;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -19,6 +21,7 @@ import ch.flottesohle.model.Location;
 
 public class LocationMapDataProvider {
 	private static final Logger LOG = Logger.getLogger(LocationMapDataProvider.class.getName());
+	private static final String USER_AGENT = "FlotteSohle/2.0 (Tanzveranstaltungen-Uebersicht)";
 
 	public String getLocationMapData() {
 		List<Location> locations = Backend.find(Location.class, By.all());
@@ -57,7 +60,10 @@ public class LocationMapDataProvider {
 			s.append("&format=jsonv2");
 
 			URL url = new URL(s.toString());
-			try (InputStreamReader isr = new InputStreamReader(url.openStream())) {
+			URLConnection connection = url.openConnection();
+			// Nominatim lehnt den Standard-User-Agent von Java mit 403 ab, die Nutzungsbedingungen verlangen einen eigenen
+			connection.setRequestProperty("User-Agent", USER_AGENT);
+			try (InputStreamReader isr = new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8)) {
 				List<?> result = (List<?>) JsonReader.read(isr);
 				@SuppressWarnings("unchecked")
 				Map<String, Object> values = (Map<String, Object>) result.get(0);
