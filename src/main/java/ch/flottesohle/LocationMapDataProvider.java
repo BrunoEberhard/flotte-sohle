@@ -69,10 +69,12 @@ public class LocationMapDataProvider {
 			connection.setRequestProperty("User-Agent", USER_AGENT);
 			try (InputStreamReader isr = new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8)) {
 				List<?> result = (List<?>) JsonReader.read(isr);
-				@SuppressWarnings("unchecked")
-				Map<String, Object> values = (Map<String, Object>) result.get(0);
-				location.latitude = new BigDecimal((String) values.get("lat"));
-				location.longitude = new BigDecimal((String) values.get("lon"));
+				if (result != null && !result.isEmpty()) {
+					@SuppressWarnings("unchecked")
+					Map<String, Object> values = (Map<String, Object>) result.get(0);
+					location.latitude = new BigDecimal((String) values.get("lat"));
+					location.longitude = new BigDecimal((String) values.get("lon"));
+				}
 			}
 			return Backend.save(location);
 		} catch (Exception x) {
