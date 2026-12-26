@@ -10,7 +10,8 @@
 <div class="partnerList">
 	<div class="partnerEntry" th:each="partner : ${partners}">
 		<div class="partnerName" th:text="${partner.name}">Name</div>
-		<div th:text="${partner.description}">Tänzerin für Anlässe, Turniertanz, Jahrgang 1990, auch als Leader</div>
+		<div th:text="${partner.description}">Tänzerin für Anlässe, Turniertanz aus 8645 mit Jahrgang 1990, auch als Leader.</div>
+		<div th:if="${partner.levels != ''}" th:text="${partner.levels}">Disco Swing: Sehr gut, Salsa / Bachata: Anfänger</div>
 		<div th:if="${partner.searching != ''}" th:text="${partner.searching}">Ich suche einen Tanzpartner für Sa 5.12. Demo Saal</div>
 		<div th:if="${partner.attending != ''}" th:text="${partner.attending}">Ich bin anwesend am So 6.12. Demo Bar</div>
 		<div class="partnerAction" th:if="${partner.id != currentId}">

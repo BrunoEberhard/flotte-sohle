@@ -770,9 +770,11 @@ public class PartnerPages {
 	 * Öffentliche Sicht auf einen Tanzpartner. Enthält bewusst keine Kontaktdaten.
 	 */
 	public static class PartnerView {
-		public String id, name, interests;
-		/** Für die Liste: z.B. "Tänzer für Anlässe, Turniertanz, Jahrgang 1990, auch als Leader" bzw. "Tänzerin, Jahrgang 1980" */
+		public String id, name;
+		/** Für die Liste: z.B. "Tänzer für Anlässe, Turniertanz aus 8645 mit Jahrgang 1974." */
 		public String description;
+		/** Für die Liste, dritte Zeile: z.B. "Disco Swing: Sehr gut, Salsa / Bachata: Anfänger", leer wenn kein Niveau */
+		public String levels;
 		/** Für die Seite eines Anlasses, ohne Jahrgang: z.B. "Gute Tänzerin, auch als Leader" */
 		public String shortDescription;
 		/** Für die Liste: "Ich suche ... für ..." bzw. "Ich bin anwesend am ...", leer wenn keine kommenden Anlässe */
@@ -783,12 +785,16 @@ public class PartnerPages {
 			view.id = String.valueOf(partner.id);
 			view.name = partner.name;
 			view.description = description(partner);
+			view.levels = levelText(partner);
 			view.shortDescription = shortDescription(partner);
 			view.searching = eventSentence(partner, DancePartnerEventType.searchPartner);
 			view.attending = eventSentence(partner, DancePartnerEventType.beThere);
 			return view;
 		}
 
+		/**
+		 * @return z.B. "Tänzer für Anlässe, Turniertanz aus 8645 mit Jahrgang 1974, auch als Leader." Nur vorhandene Angaben.
+		 */
 		private static String description(DancePartner partner) {
 			boolean female = partner.gender == DancePartnerGender.female;
 			StringBuilder s = new StringBuilder(genderDescription(female));
@@ -796,10 +802,33 @@ public class PartnerPages {
 			if (!interests.isEmpty()) {
 				s.append(" für ").append(interests);
 			}
-			if (partner.birthYear != null) {
-				s.append(", Jahrgang ").append(partner.birthYear);
+			if (partner.zip != null && !partner.zip.isBlank()) {
+				s.append(" aus ").append(partner.zip);
 			}
-			return s.append(roleSuffix(partner)).toString();
+			if (partner.birthYear != null) {
+				s.append(" mit Jahrgang ").append(partner.birthYear);
+			}
+			return s.append(roleSuffix(partner)).append('.').toString();
+		}
+
+		/**
+		 * @return z.B. "Disco Swing: Sehr gut, Salsa / Bachata: Anfänger", leer wenn kein Niveau angegeben ist
+		 */
+		private static String levelText(DancePartner partner) {
+			List<String> entries = new ArrayList<>();
+			addLevel(entries, "Disco Swing", partner.levelDisco);
+			addLevel(entries, "Standard / Latin", partner.levelStandard);
+			addLevel(entries, "Salsa / Bachata", partner.levelSalsa);
+			addLevel(entries, "Tango Argentino", partner.levelTango);
+			addLevel(entries, "West Coast Swing", partner.levelWcs);
+			addLevel(entries, "Kizomba", partner.levelKizomba);
+			return String.join(", ", entries);
+		}
+
+		private static void addLevel(List<String> entries, String style, DancePartnerLevel level) {
+			if (level != null) {
+				entries.add(style + ": " + levelLabel(level));
+			}
 		}
 
 		private static String interestText(DancePartner partner) {
