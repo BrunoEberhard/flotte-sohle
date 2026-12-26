@@ -54,7 +54,7 @@ public class LocationMapDataProvider {
 
 	private Location getPosition(Location location) {
 		if (StringUtils.isEmpty(location.city)) {
-			return null;
+			return location;
 		}
 		try {
 			StringBuilder s = new StringBuilder("https://nominatim.openstreetmap.org/");
